@@ -1,0 +1,84 @@
+Hunting Limited is built with these free pictures, models and recordings. Thank you to everyone who shared them.
+
+PHOTO TEXTURES AND SCANNED MODELS (all CC0, public domain)
+ambientCG.com: Ground011, Ground013, Grass004, Bark001, Bark007, Bark012, LeafSet011, LeafSet030, Foliage001, Foliage002, Scratches003, Scratches005, PaintedMetal006, Rust003, Rust004, Rubber004, Fabric061
+PolyHaven.com: bark_willow_02, shrub_02, shrub_04, searsia_lucida, fir_sapling, dead_tree_trunk, dead_tree_trunk_02, tree_stump_01, rock_moss_set_01, rock_moss_set_02, dry_branches_medium_01, fern_02, pine_bark, forest_ground_04, brown_mud_leaves_01, forrest_sand_01, weathered_plank_siding, worn_corrugated_iron, concrete_wall_006
+
+HEADPHONE DIRECTION
+KEMAR head measurements, MIT Media Lab (Gardner and Martin, 1994)
+
+Sound recordings used in Hunting Limited, all from freesound.org
+CC0 = public domain. CC BY = free to use with credit (creativecommons.org/licenses/by/4.0). All were trimmed, filtered and re-levelled.
+
+sand path and pine floor steps: recorded on a sandy trail for this game
+arrow into wood: "Arrow Release and Hit.wav" by calvarychurchatlanta, CC0, freesound.org/s/179996
+barred owl: "Gallant.Alabama.BarredOwl.wav" by JPBILLINGSLEYJR, CC0, freesound.org/s/467414
+blue jay: "2 Blue Jay birds shrieking" by JPBILLINGSLEYJR, CC0, freesound.org/s/464787
+boots: "Footsteps on dry leaves" by eqavox, CC0, freesound.org/s/683958
+boots: "Footsteps, Dry Leaves, C.wav" by InspectorJ, CC BY, freesound.org/s/329601
+boots: "Footsteps, Dry Leaves, E.wav" by InspectorJ, CC BY, freesound.org/s/329599
+boots: "Stepping on dry leaves.wav" by Wax_vibe, CC0, freesound.org/s/635875
+boots: "Walking On Dry Leaves.wav" by Benboncan, CC BY, freesound.org/s/66631
+bow shot: "Bow Release (Bow and Arrow) 3" by Ali_6868, CC0, freesound.org/s/384918
+bow shot: "Bow Release" by sgossner, CC BY, freesound.org/s/209399
+briars: "footsteps in bushes panned" by tanweraman, CC BY, freesound.org/s/770088
+briars: "Walking through dry bushes" by NachtmahrTV, CC0, freesound.org/s/618113
+calm air: "Mountain forest winter amb trees creak light wind BANFF 190107.flac" by TRP, CC0, freesound.org/s/574284
+cardinal: "Northern Cardinal Closeup" by itinerantmonk108, CC0, freesound.org/s/737543
+cardinal: "Northern Cardinal" by may23rd2007, CC0, freesound.org/s/513945
+chickadee: "Black Capped Chickadee bird call" by nfrae, CC0, freesound.org/s/703254
+chickadee: "Black Capped Chickadee typical call lo fi B GOLDEN 190821.flac" by TRP, CC0, freesound.org/s/574255
+climbing stand, bow rope: "Belt Buckle Click" by 231051TeriusJ, CC0, freesound.org/s/708408
+climbing stand, bow rope: "ropes" by ssierra1202, CC0, freesound.org/s/391946
+climbing stand: "Dog Climbing Clawing Up a Tree" by qubodup, CC0, freesound.org/s/827322
+climbing stand: "Metal_BeltBuckle_Jingle_003.wav" by duckduckpony, CC BY, freesound.org/s/204045
+climbing stand: "RatchetStrap_Tightening.wav" by MHockett, CC0, freesound.org/s/249159
+climbing stand: "tree_creak_4" by Comradar, CC0, freesound.org/s/797994
+cloth, bow draw: "Soft Fabric Rustle" by IENBA, CC0, freesound.org/s/850705
+cloth: "Jacket Clothing movements" by MainQND, CC0, freesound.org/s/837948
+compass: "Opening and closing pocketwatch" by JakLocke, CC BY, freesound.org/s/261385
+crows: "BIRDCrow-Samsung Galaxy Smartphone, CU and Distant_American, Cawing, Faint Cicada Hiss_Nicholas Judy_TDC" by designerschoice, CC BY, freesound.org/s/804828
+damp steps: "footsteps-wet-leaves.wav" by audioninja001, CC0, freesound.org/s/455063
+damp steps: "Walking forest wet leaves foley trousers rustle.wav" by nickmaysoundmusic, CC0, freesound.org/s/503262
+dawn birds: "Hocking Hills Sunrise Birds Back Patio 4-6-23.wav" by Ambient-X, CC BY, freesound.org/s/683586
+deer blow: "Hot summer woods hawk Deer snort Little Grassy RTR Trail July 2 2025" by kvgarl, CC0, freesound.org/s/816601
+deer falling: "Branch breaks.wav" by hnieminen, CC BY, freesound.org/s/663304
+deer steps, squirrel hops: "Animal footsteps on dry leaves" by melle_teich, CC0, freesound.org/s/628400
+geese: "Canada Geese Honks" by Kinoton, CC0, freesound.org/s/423346
+grass steps: "Steps on dry grass" by colloyilett, CC0, freesound.org/s/726887
+grass steps: "Walking on dry grass" by MicheleFalleri, CC0, freesound.org/s/578453
+heartbeat: "Heartbeat_03.wav" by RSilveira_88, CC BY, freesound.org/s/216221
+ladder rungs: "Aluminium ladder" by ottoojala, CC0, freesound.org/s/880238
+leaf rustle: "Rustling Leaves" by DataJuggler, CC0, freesound.org/s/750284
+night: "Quiet Night Atmosphere - Soft Crickets (Eagle Mountain, Utah)" by Goldenboy76, CC0, freesound.org/s/857163
+paper map: "Opening Folded Creased Paper/Map" by tackbackward, CC0, freesound.org/s/541254
+paper map: "Playing with a map" by pfranzen, CC BY, freesound.org/s/405452
+paper map: "Unfold a map" by Breviceps, CC0, freesound.org/s/447931
+pine needles: "Spruce Needles Close-Up - Soft Scratching Texture" by NikoletB, CC0, freesound.org/s/846422
+rain: "drizzle on leaves WoodsMoorlandFens DeNoise 150119_0517.wav" by klankbeeld, CC BY, freesound.org/s/578067
+rain: "Rain_Water_Drop_Drizzle_Forest_Leaves_Leaf_Fall_(Mono)" by Sahand.Zangeneh, CC0, freesound.org/s/736280
+stand creak: "tree_creak_2" by Comradar, CC0, freesound.org/s/797992
+stand creak: "tree_creak_3" by Comradar, CC0, freesound.org/s/797993
+turkeys: "Fowl - Turkey; Two Turkeys Yelping, Close Perspective" by TheKingOfGeeks360, CC0, freesound.org/s/811204
+turkeys: "Wild Turkey.wav" by itinerantmonk108, CC0, freesound.org/s/684815
+twigs: "the snapping of twigs underfoot" by 13F_Panska_Petruzelova_Anna, CC0, freesound.org/s/379176
+twigs: "twig snap classic.wav" by martian, CC0, freesound.org/s/251464
+twigs: "Twig snapping.wav" by fcsimba, CC0, freesound.org/s/114300
+twigs: "Twigs Breaking" by Elements-Library, CC0, freesound.org/s/683793
+twigs: "Twigs snapping_Sharp snaps" by LizzBitzz, CC0, freesound.org/s/766038
+water steps: "Askeleet suolla / Footsteps, slow walking, on a wet swamp, rubber boots, wellies, get stuck in the mud, water sloshing" by YleArkisto, CC BY, freesound.org/s/334252
+water steps: "Footsteps Water 01" by aglinder, CC0, freesound.org/s/265582
+water steps: "Wading in Shallow Water.wav" by ryansitz, CC0, freesound.org/s/342932
+wind: "Windy Autumn Forest Soundscape 2" by Porphyr, CC BY, freesound.org/s/209339
+wood ducks: "WoodDucks1a.wav" by AlanCat, CC0, freesound.org/s/392406
+woodpecker: "Woodpecker Hammering Minimal Background" by OBXJohn, CC BY, freesound.org/s/344226
+wren: "Carolina Wren" by itinerantmonk108, CC0, freesound.org/s/703459
+wren: "Carolina Wren, loop" by hargissssound, CC0, freesound.org/s/636744
+wren: "Carolina Wren.m4a" by shelf-employed, CC BY, freesound.org/s/512083
+
+LETTERING
+Besley by Owen Earl (indestructible type), SIL Open Font License 1.1
+Alegreya Sans by Juan Pablo del Peral (Huerta Tipografica), SIL Open Font License 1.1
+
+ENGINE
+Godot Engine, MIT licence, godotengine.org/license
