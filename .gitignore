@@ -1,0 +1,4 @@
+.godot/
+*.pck
+*.exe
+hunt_log.txt
