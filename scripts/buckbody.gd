@@ -20,13 +20,13 @@ var mv := 0.0
 var rng := RandomNumberGenerator.new()
 const LEGS := [["fl", 0.25], ["fr", 0.75], ["hl", 0.0], ["hr", 0.5]]
 const RUN_PH := [0.50, 0.60, 0.0, 0.08]
-const SPREAD := [0.135, -0.075, -0.100, 0.060]
+const SPREAD := [0.185, -0.085, -0.100, 0.060]
 const STANCES := [[0.035, -0.055, -0.115, 0.055], [0.0, 0.05, 0.075, -0.125], [-0.045, 0.045, -0.02, 0.03], [0.095, -0.035, -0.07, -0.02], [-0.02, 0.075, -0.15, 0.02]]; var stood := 0; var lean_on := 1.0      # nobody stands with all four feet square
 const TROT_PH := [0.5, 0.0, 0.0, 0.5]
 var bow_ := 0.0; var planted := true
 var gait := 0.0                 # 0 walking, 1 trotting, 2 bounding, and every step between
 # torso outline: [forward, centre height, half height, half width]
-const LOFT := [[-0.635, 0.760, 0.010, 0.010], [-0.600, 0.772, 0.100, 0.075], [-0.540, 0.778, 0.137, 0.115], [-0.440, 0.790, 0.173, 0.142], [-0.340, 0.785, 0.189, 0.148], [-0.220, 0.774, 0.202, 0.158], [-0.080, 0.755, 0.217, 0.172], [0.060, 0.742, 0.230, 0.172], [0.160, 0.738, 0.235, 0.155], [0.250, 0.749, 0.231, 0.135], [0.330, 0.764, 0.204, 0.110], [0.400, 0.774, 0.152, 0.080], [0.455, 0.780, 0.010, 0.010]]
+const LOFT := [[-0.689, 0.802, 0.01, 0.01], [-0.669, 0.802, 0.096, 0.077], [-0.644, 0.8, 0.119, 0.107], [-0.584, 0.801, 0.16, 0.14], [-0.504, 0.805, 0.183, 0.166], [-0.404, 0.802, 0.205, 0.178], [-0.308, 0.788, 0.213, 0.172], [-0.202, 0.774, 0.217, 0.165], [-0.095, 0.759, 0.217, 0.172], [0.011, 0.757, 0.213, 0.172], [0.12, 0.754, 0.217, 0.18], [0.21, 0.756, 0.219, 0.178], [0.29, 0.758, 0.213, 0.168], [0.36, 0.76, 0.195, 0.14], [0.42, 0.765, 0.145, 0.095], [0.465, 0.77, 0.01, 0.01]]
 const Kin := preload("res://scripts/kin.gd"); const Hide := preload("res://scripts/hide.gd"); const Horns := preload("res://scripts/horns.gd")
 
 static var horn: ShaderMaterial; static var ground_canopy: Texture2D; static var ground_size := 512.0
@@ -54,9 +54,8 @@ static func skin_of(kind: String, hairy: bool) -> ShaderMaterial:
 	var k := kind + str(hairy); if _skins.has(k): return _skins[k]
 	var first := ShaderMaterial.new(); first.shader = load("res://shaders/hide.gdshader"); var last := first
 	if hairy: for i in 7: var m := ShaderMaterial.new(); m.shader = load("res://shaders/hide_fur.gdshader"); m.set_shader_parameter("lay", (i + 1.0) / 7.0); last.next_pass = m; last = m
-	var t := "hide" if kind == "buck2" else "hide_fawn"
-	for m in _each(first): m.set_shader_parameter("notch", Hide.body(kind).notch)
-	for m in _each(first): m.set_shader_parameter("hair", load("res://tex/%s_hair.png" % t)); m.set_shader_parameter("mark", load("res://tex/%s_mark.png" % t)); m.set_shader_parameter("fill", Vector3(_fill.r, _fill.g, _fill.b)); _tell(m); _all.append(m)
+	for m in _each(first): m.set_shader_parameter("notch", Hide.body("buck3").notch)
+	for m in _each(first): m.set_shader_parameter("photo", load("res://tex/coat.png")); m.set_shader_parameter("hair", load("res://tex/coat_hair.png")); m.set_shader_parameter("bumps", load("res://tex/coat_n.png")); m.set_shader_parameter("fill", Vector3(_fill.r, _fill.g, _fill.b)); _tell(m); _all.append(m)
 	_skins[k] = first; return first
 var under: Array[Decal] = []
 static var _sm_t: GradientTexture2D
@@ -66,13 +65,13 @@ static func _smudge() -> GradientTexture2D:
 func _shade_feet() -> void:
 	for k in 4: var nm: String = LEGS[k][0]; var p: Vector3 = skel.transform * (skel.get_bone_global_pose(id[nm + "c"]) * (Vector3(0, -0.07, -0.03))); under[k].position = Vector3(p.x, p.y + 0.05, p.z); under[k].modulate.a = 0.62 * clampf(1.0 - maxf(0.0, to_global(p).y - land.height(to_global(p).x, to_global(p).z) - 0.04) / 0.16, 0.0, 1.0)
 	var c: Vector3 = skel.transform * (skel.get_bone_global_pose(id.chest).origin + Vector3(0, 0, 0.15)); under[4].position = Vector3(c.x, 0.1, c.z)
-var hide: MeshInstance3D; var far: MeshInstance3D; var kind := "buck2"; var kin := {}; var tall := 1.0
+var hide: MeshInstance3D; var far: MeshInstance3D; var kind := "buck3"; var kin := {}; var tall := 1.0
 var sc := 1.0; var jolt := 0.0; var lie := 0.0
 var horns: MeshInstance3D
 ## q: {look, age, doe, young, button}. young is this year's fawn. rut 0..1 and the day of the season shape a buck
 func setup(l: Land, q: Dictionary, rut := 0.5, day := 10) -> void:
 	land = l; kin = q; stood = absi(int(float(q.look.s) * 1000.0)) % STANCES.size(); var look: Dictionary = q.look; var age := int(q.get("age", 3)); var doe := bool(q.get("doe", false)); var young := bool(q.get("young", false)); var button := bool(q.get("button", false))
-	sc = Kin.size(look, age, doe, young, button); kind = "fawn2" if young else "buck2"; tall = sc; var made := Hide.body(kind)
+	sc = Kin.size(look, age, doe, young, button); kind = "fawn3" if young else "buck3"; tall = sc; var made := Hide.body(kind)
 	add_child(skel); var skin := Skin.new()
 	for i in made.bones.size():
 		var e: Array = made.bones[i]; var p := Vector3(e[2][0], e[2][1], e[2][2])
@@ -116,7 +115,7 @@ func pose(dt: float, pos: Vector3, yaw: float, s: float, head: String, look_to: 
 	var stride := lerpf(lerpf(lerpf(0.55, 1.15, clampf(s / 1.2, 0, 1)), 2.1, trot), 4.6, run)
 	phase = fmod(phase + s / stride * dt, 1.0)
 	var arc := maxf(0, sin((phase - 0.18) * TAU)) * 0.42 * run
-	var want := atan2(hf - hb, 0.8) + run * 0.20 * sin((phase + 0.02) * TAU) - 0.09 * bow_ - duck * 0.06 + 0.55 * sin(jolt * PI)      # a hard kick when he's hit
+	var want := atan2(hf - hb, 0.8) + run * 0.20 * sin((phase + 0.02) * TAU) - 0.07 * bow_ - duck * 0.06 + 0.55 * sin(jolt * PI)      # a hard kick when he's hit
 	pitch = lerpf(pitch, want, 1.0 - exp(-dt * 14.0))
 	bow_ = lerpf(bow_, 1.0 if head == "graze" else (0.45 if head in ["down", "trail"] else 0.0), 1.0 - exp(-dt * 2.6))      # head to the ground: the neck stretches, the shoulder blades ride up, the front feet spread
 	var bob := -0.018 * mv + 0.012 * sin(phase * 2 * TAU) * mv * (1 - run)
@@ -152,7 +151,7 @@ func pose(dt: float, pos: Vector3, yaw: float, s: float, head: String, look_to: 
 	# neck and head
 	var t: Array
 	match head:
-		"up": t = [0.02, 0.02, -0.08]
+		"up": t = [-0.13, -0.05, 0.12]
 		"walk": t = [-0.30, -0.12, 0.30]
 		"nibble": t = [lerpf(-0.95, 0.05, nib), lerpf(-0.30, 0.05, nib), lerpf(0.75, 0.15, nib)]
 		"down": t = [-0.85, -0.30, 0.50]
@@ -161,7 +160,7 @@ func pose(dt: float, pos: Vector3, yaw: float, s: float, head: String, look_to: 
 	if run > 0.5 and head != "trail": t = [-0.45, -0.1, 0.42]
 	var rate := 1.0 - exp(-dt * (9.0 if head == "up" else 2.6))
 	for k in 3: neck[k] = lerpf(neck[k], t[k], rate)
-	var st_ := 1.0 + 0.13 * bow_; skel.set_bone_pose_position(id.neck2, (rest.neck2 - rest.neck1) * st_); skel.set_bone_pose_position(id.head, (rest.head - rest.neck2) * st_)
+	var st_ := 1.0 + (0.50 if kind == "fawn3" else 0.36) * bow_; skel.set_bone_pose_position(id.neck1, (rest.neck1 - rest.chest) + Vector3(0, -0.050, -0.035) * bow_); skel.set_bone_pose_position(id.neck2, (rest.neck2 - rest.neck1) * st_); skel.set_bone_pose_position(id.head, (rest.head - rest.neck2) * st_)
 	var nod := 0.045 * sin(phase * 2 * TAU + 0.6) * mv * (1 - run)
 	if head == "nibble": nod += 0.035 * sin(clock * 6.1) * (0.5 + 0.5 * sin(clock * 0.9)) + 0.06 * sin(clock * 0.43)
 	if head == "graze": nod += 0.05 * sin(clock * 5.3) * (0.5 + 0.5 * sin(clock * 0.7))
@@ -174,24 +173,27 @@ func pose(dt: float, pos: Vector3, yaw: float, s: float, head: String, look_to: 
 	if not flag and rng.randf() < dt * 0.35: flick = 0.45
 	flick = maxf(0, flick - dt)
 	tail = lerpf(tail, 2.5 if flag else 0.0, 1.0 - exp(-dt * 9))
+	skel.set_bone_pose_scale(id.tail, Vector3(1.0 + 0.24 * tail, 1.0 + 0.08 * tail, 1.0))      # flagged, the hairs stand out and it is twice as wide
 	skel.set_bone_pose_rotation(id.tail, Quaternion(Vector3.UP, (0.5 * sin(clock * 26) if flick > 0 else 0.0) + (0.3 * sin(clock * 9) if flag else 0.0)) * Quaternion(Vector3.RIGHT, -tail))
 	_shade_feet()
 
 func _leg(nm: String, front: bool, pp: Vector3, ff: float, fy: float, fold: float) -> void:
 	var a: Vector3 = rest[nm + "a"]; var b: Vector3 = rest[nm + "b"]; var c: Vector3 = rest[nm + "c"]
 	var off := a - (rest.pelvis as Vector3); var cp := cos(pitch); var sp := sin(pitch)
-	if front: var up_ := 0.052 * bow_; off.y += up_; skel.set_bone_pose_position(id[nm + "a"], a - (rest.pelvis as Vector3) - (rest.chest - rest.pelvis if skel.get_bone_parent(id[nm + "a"]) == id.chest else Vector3.ZERO) + Vector3(0, up_, 0))
+	if front: var up_ := 0.030 * bow_; off.y += up_; skel.set_bone_pose_position(id[nm + "a"], a - (rest.pelvis as Vector3) - (rest.chest - rest.pelvis if skel.get_bone_parent(id[nm + "a"]) == id.chest else Vector3.ZERO) + Vector3(0, up_, 0))
 	var hy := pp.y + off.y * cp - off.z * sp; var hf := -(pp.z + off.y * sp + off.z * cp)
 	var l1 := Vector2(b.y - a.y, b.z - a.z).length(); var l2 := Vector2(c.y - b.y, c.z - b.z).length(); var l3 := c.y
 	var r0 := 0.0 if front else 0.08
 	var lean := atan2(ff - hf, hy - fy) * (0.95 if front else 0.42) + r0 * 0.5 - fold
 	var sink := maxf(0.0, a.y - (hy - fy) - 0.03)          # crouching: the lower leg tips over, knees forward and hocks back, so the joints share the bend
-	if sink > 0.0 and lie <= 0.0: lean += acos(1.0 - minf(0.36 * sink / l3, 0.95)) * (-1.0 if front else 1.0)
+	if sink > 0.0 and lie <= 0.0: lean += acos(1.0 - minf((0.36 if front else 0.24) * sink / l3, 0.95)) * (-1.0 if front else 1.0)
 	if lie > 0.0: lean = lerpf(lean, -1.46 if front else 1.42, smoothstep(0.0, 0.8, lie))          # bedded: shins folded flat under the chest, hocks tucked along the belly
-	var ky := fy + l3 * cos(lean); var kf := ff - l3 * sin(lean)
-	var dy := ky - hy; var df := kf - hf; var D := clampf(sqrt(dy * dy + df * df), absf(l1 - l2) + 0.01, l1 + l2 - 0.002)
-	var th := atan2(df, -dy); var al := acos(clampf((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1))
-	var ta := th - al if front else th + al
+	var th := 0.0; var D := 0.0; var ta := 0.0; var most := 1.75 if lie > 0.0 else 1.28
+	for turn in 9:          # a running deer's stifle never rides up past his back: the shank tips over instead
+		var dy := fy + l3 * cos(lean) - hy; var df := ff - l3 * sin(lean) - hf; D = clampf(sqrt(dy * dy + df * df), absf(l1 - l2) + 0.01, l1 + l2 - 0.002)
+		th = atan2(df, -dy); var al := acos(clampf((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)); ta = th - al if front else th + al
+		if front or ta < most: break
+		lean += 0.10
 	var ey := hy - l1 * cos(ta); var ef := hf + l1 * sin(ta)
 	var kk := Vector2(hf + sin(th) * D, hy - cos(th) * D)
 	var tb := atan2(kk.x - ef, -(kk.y - ey))
@@ -199,16 +201,16 @@ func _leg(nm: String, front: bool, pp: Vector3, ff: float, fy: float, fold: floa
 	_rx(nm + "a", ra - pitch); _rx(nm + "b", rb - ra); _rx(nm + "c", rc - rb); _rx(nm + "d", (-rc * 0.92 if planted else 0.35 * fold))
 
 ## Places measured on the grown deer, moved to where they are on a fawn, and back
-func young_at(p: Vector3) -> Vector3: return p if kind != "fawn2" else Vector3(p.x * 0.86, 0.80 + (p.y - 0.80) * (0.92 if p.y > 0.80 else 0.80), p.z * 0.80)
-func grown_at(p: Vector3) -> Vector3: return p if kind != "fawn2" else Vector3(p.x / 0.86, 0.80 + (p.y - 0.80) / (0.92 if p.y > 0.80 else 0.80), p.z / 0.80)
-func head_at(p: Vector3) -> Vector3: return p if kind != "fawn2" else Vector3(p.x, 1.214 + (p.y - 1.268) * 0.95, -0.452 + (p.z + 0.603) * 0.90)
-func nose() -> Vector3: return skel.global_transform * (skel.get_bone_global_pose(id.head) * (head_at(Vector3(0, 1.140, -0.900)) - (rest.head as Vector3)))
-func eyes() -> Vector3: return skel.global_transform * (skel.get_bone_global_pose(id.head) * (head_at(Vector3(0, 1.230, -0.715)) - (rest.head as Vector3)))
+func young_at(p: Vector3) -> Vector3: return p if kind != "fawn3" else Vector3(p.x * 0.86, 0.80 + (p.y - 0.80) * (0.94 if p.y > 0.80 else 0.84), p.z * 0.80)
+func grown_at(p: Vector3) -> Vector3: return p if kind != "fawn3" else Vector3(p.x / 0.86, 0.80 + (p.y - 0.80) / (0.94 if p.y > 0.80 else 0.84), p.z / 0.80)
+func head_at(p: Vector3) -> Vector3: return p if kind != "fawn3" else Vector3(p.x, 1.088 + (p.y - 1.150) * 0.88, -0.455 + (p.z + 0.603) * 0.73)
+func nose() -> Vector3: return skel.global_transform * (skel.get_bone_global_pose(id.head) * (head_at(Vector3(0, 1.030, -0.900)) - (rest.head as Vector3)))
+func eyes() -> Vector3: return skel.global_transform * (skel.get_bone_global_pose(id.head) * (head_at(Vector3(0, 1.128, -0.706)) - (rest.head as Vector3)))
 func heart() -> Vector3: return skel.global_transform * (skel.get_bone_global_pose(id.pelvis) * (young_at(Vector3(0, 0.70, -0.15)) - (rest.pelvis as Vector3)))
 
 func _in_torso(p: Vector3) -> bool:
 	var f := -p.z
-	if f <= -0.635 or f >= 0.455: return false
+	if f <= -0.689 or f >= 0.465: return false
 	for i in range(1, LOFT.size()):
 		if f <= LOFT[i][0]:
 			var u: float = (f - LOFT[i - 1][0]) / (LOFT[i][0] - LOFT[i - 1][0])
@@ -225,7 +227,7 @@ func strike(a: Vector3, b: Vector3) -> Dictionary:
 	var d := (b - a).normalized(); var ext := b + d * 0.7   # keep going once inside
 	var L := a.distance_to(ext); var n := int(L / 0.008) + 1
 	var caps := []
-	for q in [["neck1", young_at(Vector3(0, .895, -.360)), rest.neck2, .108, "neck"], ["neck2", rest.neck2, head_at(Vector3(0, 1.185, -.590)), .080, "neck"], ["head", head_at(Vector3(0, 1.262, -.625)), head_at(Vector3(0, 1.150, -.885)), .058, "head"]]:
+	for q in [["neck1", young_at(Vector3(0, .855, -.350)), rest.neck2 - Vector3(0, .012, .006), .110, "neck"], ["neck2", rest.neck2 - Vector3(0, .012, .006), head_at(Vector3(0, 1.120, -.575)), .082, "neck"], ["head", head_at(Vector3(0, 1.135, -.630)), head_at(Vector3(0, 1.055, -.860)), .058, "head"]]:
 		var g := skel.get_bone_global_pose(id[q[0]]); caps.append([g * (q[1] - rest[q[0]]), g * (q[2] - rest[q[0]]), q[3], q[4]])
 	for nm in ["fl", "fr", "hl", "hr"]:
 		var ga := skel.get_bone_global_pose(id[nm + "a"]).origin; var gb := skel.get_bone_global_pose(id[nm + "b"]).origin; var gc := skel.get_bone_global_pose(id[nm + "c"]); var foot := gc * Vector3(0, -(rest[nm + "c"] as Vector3).y, 0)
@@ -239,12 +241,12 @@ func strike(a: Vector3, b: Vector3) -> Dictionary:
 			var f := -r.z
 			for s in [-1.0, 1.0]:
 				if _ell(r, Vector3(s * 0.062, 0.750, -0.115), Vector3(0.062, 0.140, 0.175)): org["lungR" if s > 0 else "lungL"] = true
-				if Geometry3D.get_closest_point_to_segment(r, Vector3(s * .100, .82, -.245), Vector3(s * .098, .60, -.262)).distance_to(r) < .032: org["shoulder"] = org.get("shoulder", 0) + 1; if first.is_empty(): first["bone"] = true
-			if _ell(r, Vector3(-0.01, 0.635, -0.180), Vector3(.055, .075, .080)): org["heart"] = true
+				if Geometry3D.get_closest_point_to_segment(r, Vector3(s * .105, .82, -.268), Vector3(s * .105, .60, -.205)).distance_to(r) < .032: org["shoulder"] = org.get("shoulder", 0) + 1; if first.is_empty(): first["bone"] = true
+			if _ell(r, Vector3(-0.01, 0.640, -0.175), Vector3(.055, .075, .080)): org["heart"] = true
 			if _ell(r, Vector3(0.02, 0.72, 0.075), Vector3(.12, .12, .062)): org["liver"] = true
-			if f < -0.12 and f > -0.38 and r.y < 0.86: org["gut"] = true
-			if absf(r.x) < 0.034 and absf(r.y - 0.905) < 0.036 and f > -0.44: org["spine"] = true
-			if f <= -0.40: org["ham"] = true
+			if f < -0.12 and f > -0.40 and r.y < 0.86: org["gut"] = true
+			if absf(r.x) < 0.034 and absf(r.y - 0.893) < 0.036 and f > -0.50: org["spine"] = true
+			if f <= -0.41: org["ham"] = true
 		else:
 			for c in caps:
 				var off := Geometry3D.get_closest_point_to_segment(p, c[0], c[1]).distance_to(p)

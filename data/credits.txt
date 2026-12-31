@@ -4,6 +4,10 @@ PHOTO TEXTURES AND SCANNED MODELS (all CC0, public domain)
 ambientCG.com: Ground011, Ground013, Grass004, Bark001, Bark007, Bark012, LeafSet011, LeafSet030, Foliage001, Foliage002, Scratches003, Scratches005, PaintedMetal006, Rust003, Rust004, Rubber004, Fabric061
 PolyHaven.com: bark_willow_02, shrub_02, shrub_04, searsia_lucida, fir_sapling, dead_tree_trunk, dead_tree_trunk_02, tree_stump_01, rock_moss_set_01, rock_moss_set_02, dry_branches_medium_01, fern_02, pine_bark, forest_ground_04, brown_mud_leaves_01, forrest_sand_01, weathered_plank_siding, worn_corrugated_iron, concrete_wall_006
 
+THE DEER
+Made over from "Realistic Whitetailed deer / free commercial use" by avatarka, CC BY 4.0 (creativecommons.org/licenses/by/4.0), sketchfab.com/3d-models/realistic-whitetailed-deer-free-commercial-use-d8192bb6909042a0b8ba08774358a8f1
+Changed for this game: antlers removed, skeleton, new stance, coat colors, eyes, tail, and does and fawns added.
+
 HEADPHONE DIRECTION
 KEMAR head measurements, MIT Media Lab (Gardner and Martin, 1994)
 

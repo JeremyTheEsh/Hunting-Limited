@@ -132,7 +132,7 @@ static func grow(genes: Dictionary, age: int, body := 1.0) -> Dictionary:
 # one tine: which it is (1-5 the regular ones, 9 the claw at the tip, 0 anything that shouldn't be there), how far along
 # whatever it grows from (inches on a beam, a fraction on another tine), how long, which way it sets off and how it bends
 static func _spec(n: int, at: float, ln: float, way: Vector3, bend: Vector3, girth: float) -> Dictionary:
-	return {"n": n, "at": at, "len": ln, "way": [way.x, way.y, way.z], "bend": [bend.x, bend.y, bend.z], "r": (0.175 + 0.036 * ln) * lerpf(0.62, 1.12, clampf((girth - 1.8) / 3.0, 0, 1)), "flat": 1.13, "cut": 1.0, "club": 0.0, "kids": []}
+	return {"n": n, "at": at, "len": ln, "way": [way.x, way.y, way.z], "bend": [bend.x, bend.y, bend.z], "r": (0.195 + 0.039 * ln) * lerpf(0.62, 1.12, clampf((girth - 1.8) / 3.0, 0, 1)), "flat": 1.13, "cut": 1.0, "club": 0.0, "kids": []}
 static func _find(ts: Array, n: int):
 	for t in ts: if int(t.n) == n: return t
 	return null

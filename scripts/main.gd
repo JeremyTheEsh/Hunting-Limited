@@ -1500,7 +1500,7 @@ func _rules_test() -> void:
 			gone.append(Vector2(d.pos.x - 30, d.pos.z).length() / Land.YD); down.append(tt)
 		gone.sort(); down.sort(); print("      hit in the %s: goes %.0f to %.0f yd, median %.0f, down for good after %.1f to %.1f s" % [hq[0], gone[0], gone[-1], gone[12], down[0], down[-1]])
 	var hits := {}; new_hunt(900); var d9 := buck; d9.pos = Vector3(30, land.height(30, 0), 0); d9.yaw = 0.0; d9.body.lie = 0; for i in 60: d9.body.pose(0.05, d9.pos, 0.0, 0.0, "up", 0.0, 0.0, false, 0.0)
-	var sk: Skeleton3D = d9.body.skel; var nk0: Vector3 = sk.global_transform * (sk.get_bone_global_pose(d9.body.id.neck1) * (Vector3(0, .895, -.36) - (d9.body.rest.neck1 as Vector3))); var nk1: Vector3 = sk.global_transform * (sk.get_bone_global_pose(d9.body.id.neck1) * (d9.body.rest.neck2 - (d9.body.rest.neck1 as Vector3))); var mid := (nk0 + nk1) / 2.0
+	var sk: Skeleton3D = d9.body.skel; var nk0: Vector3 = sk.global_transform * (sk.get_bone_global_pose(d9.body.id.neck1) * (Vector3(0, .858, -.355) - (d9.body.rest.neck1 as Vector3))); var nk1: Vector3 = sk.global_transform * (sk.get_bone_global_pose(d9.body.id.neck1) * (d9.body.rest.neck2 - (d9.body.rest.neck1 as Vector3))); var mid := (nk0 + nk1) / 2.0
 	for dy in [0.0, 0.02, 0.06, -0.06]: var h: Dictionary = d9.body.strike(mid + Vector3(-1.2, 0.25 + dy, 0), mid + Vector3(1.2, -0.25 + dy, 0)); hits["neck %+.0f cm" % (dy * 100)] = (h.get("organs", {}) as Dictionary).keys()
 	print("      arrows through the neck: ", hits)
 class Noseful extends Air:
