@@ -499,7 +499,7 @@ var _mert_was := 0
 func _call(snd: String, kind: String, db: float) -> void:
 	if call_cd > 0: return
 	_speed(1); call_cd = 1.4
-	if snd == "mert":                     # Jeremy's own voice, never the same one twice running
+	if snd == "mert":                     # recorded for this game, never the same one twice running
 		_mert_was = (_mert_was + rng.randi_range(1, 5)) % 6; ears.mine("mert%d" % _mert_was, -5.0, rng.randf_range(0.98, 1.03))
 	else: ears.mine(snd, -7.0, rng.randf_range(0.96, 1.05))
 	make_noise(db, kind)
