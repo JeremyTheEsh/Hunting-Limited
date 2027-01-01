@@ -124,7 +124,7 @@ static func clock(m: int) -> String:
 
 ## Set the scene up again and take the picture
 func develop(c: Dictionary, ph: Dictionary) -> ImageTexture:
-	var m := int(ph.min); var night := m < 390 or m > 17 * 60 + 25; var b := Kit.new_body(); g.add_child(b); var w := who(ph.who)
+	var m := int(ph.min); var night := m < 390 or m > 17 * 60 + 25; var b := Kit.new_body(); b.fixed = 1; g.add_child(b); var w := who(ph.who)
 	b.rng.seed = m; b.setup(g.land, w, g.season.rut(), g.season.day); b.phase = fmod(m * 0.137, 1.0)
 	for i in 50: b.pose(0.03, Vector3(ph.x, g.land.height(ph.x, ph.z), ph.z), ph.yaw, 1.0 if ph.head == "walk" else 6.0 if ph.head == "trail" else 0.0, ph.head, 0.5 * sin(m) if ph.head in ["up", "peer"] else 0.0, 0, false, 0)
 	var hz: float = g.scenery.haze; g.scenery.haze = 0.8; g.scenery.time_of_day(1.25 if night else (0.35 if m > 900 else clampf(1.0 - (m - 365) / 105.0, 0.1, 0.9)), m < 720); flash.visible = night

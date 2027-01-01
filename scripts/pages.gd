@@ -44,7 +44,9 @@ func _general(v: Node) -> void:
 		g._pick(v, "New versions", "updates", ["Don't check", "Check when the game starts"], func(): if int(g.cfg.updates) == 1: g.updater.check())
 		if g.updater.last() != "": g._btn(v, "Go back to version %s" % g.updater.last(), g.updater.go_back)
 	_head(v, "For testing"); g._pick(v, "Testing tools", "testing", ["Off", "On: T speeds up, Y skips to a deer"], func(): g._eyes(); settings())
-	if int(g.cfg.testing) == 1: _slide(v, "Brightness", "glare", 0.5, 1.6)
+	if int(g.cfg.testing) == 1:
+		_slide(v, "Brightness", "glare", 0.5, 1.6)
+		g._pick(v, "Deer drawing", "deer", ["Normal", "Full detail at any distance", "Full detail, no hair"], func(): g._eyes())
 	g._gap(v, 4); g._lab(v, "Version %s" % g.VERSION, 16, DIM)
 func _graphics(v: Node) -> void:
 	_head(v, "Picture"); g._pick(v, "Graphics", "quality", ["Low", "Medium", "High"], func(): g.cfg.ease = 0; g.scenery.ease_ = 0; g._save(); g.scenery.quality(int(g.cfg.quality), g.get_viewport()))
@@ -182,7 +184,7 @@ func _stand(q: Dictionary) -> void:
 			var p: Vector2 = Vector2.from_angle(TAU * a / 16) * r; var s: float = g.land.openness(p.x, p.y) * 3.0 - r * 0.02 - 4.0 * g.land.near_trunks(p, 6.0).size() - 0.5 * g.land.near_brush(p, 5.0).size() - 9.0 * g.land.depth(p.x, p.y); if s > best: best = s; at = p
 	stage = {"b": b, "p": Vector3(at.x, g.land.height(at.x, at.y), at.y), "t": 0.0}; turn = 0.6; far = 4.6; for i in 40: _pose(0.03)
 	g.scenery.time_of_day(0.22); (g.view_edge.material as ShaderMaterial).set_shader_parameter("dark", 0.0); g.scenery.follow(stage.p, true)
-func _pose(dt: float) -> void: stage.t += dt; stage.b.pose(dt, stage.p, 0.0, 0.0, "up", 0.55 * sin(stage.t * 0.35) + 0.25 * sin(stage.t * 0.9), 0, false, 0); stage.b.visible = true; stage.b.dress(true, int(g.cfg.quality) > 0)
+func _pose(dt: float) -> void: stage.t += dt; stage.b.pose(dt, stage.p, 0.0, 0.0, "up", 0.55 * sin(stage.t * 0.35) + 0.25 * sin(stage.t * 0.9), 0, false, 0); stage.b.visible = true; stage.b.dress(true, g._hairy())
 ## Called every frame while a trophy is up
 func show_stage(dt: float) -> void:
 	_pose(dt); if not _drag: turn += dt * 0.12

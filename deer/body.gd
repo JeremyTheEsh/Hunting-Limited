@@ -4,7 +4,7 @@ extends Node3D
 ## and strike() says what an arrow meets. He faces -Z.
 signal hoof(pos: Vector3, hard: float)            # a foot came down: 0 a walking step .. 1 a bound. hind says which end of him
 const Move := preload("res://deer/move.gd"); const Hide := preload("res://deer/hide.gd"); const Breed := preload("res://deer/breed.gd"); const Fit := preload("res://deer/fit.gd"); const Kin := preload("res://deer/kin.gd"); const Horns := preload("res://deer/horns.gd"); const Antler := preload("res://deer/antler.gd")
-const SKIN_SHADER := preload("res://deer/skin.gdshader"); const HAIR_SHADER := preload("res://deer/hair.gdshader"); const HORN_SHADER := preload("res://deer/horn.gdshader")
+const SKIN_SHADER := preload("res://deer/skin.gdshader"); const TORN_SHADER := preload("res://deer/skin_torn.gdshader"); const HAIR_SHADER := preload("res://deer/hair.gdshader"); const HORN_SHADER := preload("res://deer/horn.gdshader")
 
 # ------------------------------------------------------------------ the light they all stand in, set by the game
 static var ground_canopy: Texture2D; static var ground_size := 512.0; static var shade_from := 1e5
@@ -51,7 +51,7 @@ func setup(l, q: Dictionary, _rut := 0.5, _day := 10) -> void:
 	deer = Kin.deer(q.look, age, doe, young, button); var B: Dictionary = deer.build; sc = B.s; tall = sc; body_fit = Fit.fit(Hide.joints, B, Hide.meta); mover = Move.Mover.new(body_fit.joints, body_fit.lips, body_fit.low); mover.land = l; mover.sc = sc; mover.seed = 1 + rng.randi() % 2147483645; mover.odd = float(int(deer.seed) % 7); mover.phase = _phase
 	for i in Move.BONES: var M: Basis = body_fit.flesh[i]; _flesh.append(Transform3D(M, -(M * Hide.joints[i])))
 	rows.resize(Move.BONES * 3); add_child(frame); frame.transform = Transform3D(Basis(Vector3.UP, PI) * sc, Vector3(0, 0, Move.PIV * sc))
-	skin_mat = _material(SKIN_SHADER, ["t_pos", "t_nd", "t_nd2", "t_col", "t_par", "t_doe", "t_bone", "t_wgt"]); _describe(skin_mat); skin_mat.set_shader_parameter("eye_at", body_fit.eye)
+	skin_mat = _material(TORN_SHADER if int(deer.get("torn", 0)) > 0 else SKIN_SHADER, []); _describe(skin_mat); skin_mat.set_shader_parameter("eye_at", body_fit.eye)
 	hide = MeshInstance3D.new(); hide.mesh = Hide.mesh; hide.material_override = skin_mat; hide.layers = 2; hide.custom_aabb = AABB(Vector3(-1.3, -0.4, -1.6), Vector3(2.6, 2.6, 3.2)); frame.add_child(hide); far = hide; frame.add_child(head_at)
 	if not doe and not young and not button and age > 0:
 		var r: Dictionary = Kin.rack(q.look, age); var foot: Vector3 = body_fit.ped - (body_fit.joints as PackedVector3Array)[Move.HEAD]; horn_mat = _material(HORN_SHADER, []); mover.points = Antler.points(r, foot, 1.0 / sc)
@@ -128,13 +128,28 @@ func dress(near: bool, hairy := true) -> void: _near = near and hairy
 var _near := false
 var _shown := 0      # pictures drawn since he was made. For the first few he wears a single tuft, so the hair shader is ready before anyone is close enough to need it
 func _process(dt: float) -> void:
+	if is_visible_in_tree(): _pick()
 	if _shown < 6:
 		_shown += 1; if _shown == 6 and not _near: for h in hair: h.visible = false
 	if _near or _furry > 0.0: _coat(dt)
+# how much of him one dot of the picture covers, in metres
+func _dot(real: bool) -> float:
+	var view := get_viewport(); var cam := view.get_camera_3d() if view != null else null; if cam == null: return 0.004
+	var tall_ := view.get_visible_rect().size.y; if real and view is Window: tall_ = maxf(tall_, (view as Window).size.y)
+	return 2.0 * tan(deg_to_rad(cam.fov) / 2.0) * maxf(cam.global_position.distance_to(global_position + Vector3(0, 0.7 * sc, 0)) - 0.6, 0.15) / maxf(1.0, tall_)
+var level := 0; var fixed := -1      # which version of his skin he wears; fixed keeps him in one, for a camera that isn't the player's
+static var whole := false            # for testing: always the full skin, however far off
+## The lightest skin that looks no different from here. It has to be a good deal better or worse before he changes, so he never flips back and forth
+func _pick() -> void:
+	if hide == null: return
+	var want := 0
+	if fixed >= 0: want = fixed
+	elif not whole:
+		var px := _dot(true) / sc; for i in range(1, Hide.levels.size()): if Hide.rough_by[i] < px * (0.9 if i <= level else 0.6): want = i
+	if want != level: level = want; hide.mesh = Hide.levels[level]
 func _coat(dt: float) -> void:
 	if skin_mat == null: return
-	# px: how much of him one dot of the picture covers, in metres
-	var px := 0.004; var view := get_viewport(); var cam := view.get_camera_3d() if view != null else null; if cam != null: px = 2.0 * tan(deg_to_rad(cam.fov) / 2.0) * maxf(cam.global_position.distance_to(global_position + Vector3(0, 0.7 * sc, 0)) - 0.6, 0.15) / maxf(1.0, view.get_visible_rect().size.y)
+	var px := _dot(false)
 	var full := maxf(1.0 - smoothstep(0.0095, 0.0165, px), 0.02) if _near else 0.0; var was := _furry
 	# the hairs come and go over half a second, unless he is suddenly right in front of the camera or out of sight
 	var now := full if (_near and (px < 0.0055 or _shown < 6)) or not is_visible_in_tree() else move_toward(was, full, dt * 2.5)

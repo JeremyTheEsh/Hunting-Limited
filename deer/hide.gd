@@ -5,7 +5,7 @@ extends RefCounted
 const SKIN := 60063                               # corners, hooves and eyes included
 const LONG := 262144; const SHORT := 262144       # hairs of each kind on a deer with all of them showing
 const TUFT := 64                                  # hairs drawn at a time
-static var meta := {}; static var joints := PackedVector3Array(); static var mesh: ArrayMesh; static var tuft_long: ArrayMesh; static var tuft_short: ArrayMesh; static var maps := {}
+static var meta := {}; static var joints := PackedVector3Array(); static var mesh: ArrayMesh; static var levels: Array[ArrayMesh] = []; static var rough_by := PackedFloat32Array(); static var tuft_long: ArrayMesh; static var tuft_short: ArrayMesh; static var maps := {}
 static var rough := {}                            # a light version's triangles by the bone that carries them, and the box each lot sits in: for finding where an arrow goes in
 static var boxes := {}
 static var spots: PackedVector3Array              # where each corner is in the sculpture
@@ -39,7 +39,24 @@ static func _load() -> void:
 	o["t_hair"] = _map(hair.to_byte_array(), 1024, Image.FORMAT_RGBA8, 4); maps = o
 	var lods := {}; for i in (map.lods as Array).size(): lods[float(map.lods[i])] = _u16(cut.call("lod%d" % i))
 	_sort_out(lods.values()[4]); tuft_long = _tuft(4); tuft_short = _tuft(2)
-	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = spots; arr[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods); mesh = m
+	# every version of him is a whole mesh of its own, with its numbers on its own corners, and body.gd picks between them. Handing the lighter ones
+	# to the engine as levels of one mesh, as the deer before this one did too, left his skin with pieces missing on a real graphics card
+	var nd: PackedByteArray = cut.call("nd"); var nd2: PackedByteArray = cut.call("nd2"); var col: PackedByteArray = cut.call("col"); var par: PackedByteArray = cut.call("par")
+	levels = [_own(ix, nd, nd2, col, par)]; rough_by = PackedFloat32Array([0.0]); for k: float in lods: levels.append(_own(lods[k], nd, nd2, col, par)); rough_by.append(k)
+	mesh = levels[0]
+## A mesh with only the corners these triangles use, and everything the skin shader wants to know written on them
+static func _own(ix: PackedInt32Array, nd: PackedByteArray, nd2: PackedByteArray, col: PackedByteArray, par: PackedByteArray) -> ArrayMesh:
+	var new_ := PackedInt32Array(); new_.resize(spots.size()); new_.fill(-1); var who := PackedInt32Array(); var jx := PackedInt32Array(); jx.resize(ix.size())
+	for i in ix.size():
+		var v := ix[i]; if new_[v] < 0: new_[v] = who.size(); who.append(v)
+		jx[i] = new_[v]
+	var n := who.size(); var P := PackedVector3Array(); P.resize(n); var C := PackedColorArray(); C.resize(n); var U := PackedVector2Array(); U.resize(n); var W := PackedVector2Array(); W.resize(n)
+	var a := PackedByteArray(); a.resize(n * 4); var b := a.duplicate(); var c := a.duplicate(); var d := a.duplicate()
+	for i in n:
+		var v := who[i]; var o := v * 4; var q := i * 4; P[i] = spots[v]; C[i] = Color8(col[o], col[o + 1], col[o + 2], col[o + 3]); U[i] = Vector2(pulls[o], pulls[o + 1]) / 255.0; W[i] = Vector2(pulls[o + 2], pulls[o + 3]) / 255.0
+		a.encode_u32(q, nd.decode_u32(o)); c.encode_u32(q, slims.decode_u32(o)); d.encode_u32(q, binds.decode_u32(o)); b[q] = nd2[o]; b[q + 1] = nd2[o + 1]; b[q + 2] = par[o]; b[q + 3] = par[o + 3]
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = P; arr[Mesh.ARRAY_COLOR] = C; arr[Mesh.ARRAY_TEX_UV] = U; arr[Mesh.ARRAY_TEX_UV2] = W; arr[Mesh.ARRAY_CUSTOM0] = a; arr[Mesh.ARRAY_CUSTOM1] = b; arr[Mesh.ARRAY_CUSTOM2] = c; arr[Mesh.ARRAY_CUSTOM3] = d; arr[Mesh.ARRAY_INDEX] = jx
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m      # CUSTOM0 to 3 are bytes, 0 to 1, unless told otherwise
 # which bone carries each triangle most. Ears, tail and eyes are left out: an arrow through those is a miss
 static func _sort_out(ix: PackedInt32Array) -> void:
 	for t in range(0, ix.size(), 3):

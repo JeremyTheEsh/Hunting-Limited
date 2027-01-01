@@ -1,7 +1,7 @@
 extends Node3D
 const Kit := preload("res://scripts/deer_kit.gd")
 ## One evening on the farm.
-const VERSION := "1.7"
+const VERSION := "1.7.1"
 const SIT := 1080.0             # the last hour and three quarters of light takes this many seconds, and the first does too: just under six times real speed
 const EYE := 6.62
 var land: Land; var air: Air
@@ -28,7 +28,7 @@ var flying: Array = []; var stuck: Array = []; var shots: Array = []; var pendin
 var puffs: Array = []; var puff_cd := 0.0; var noise_cd := 0.0; var call_cd := 0.0
 var hint := ""; var hint_t := 0.0; var end_t := -1.0; var bird_t := 6.0; var end_text := ""
 var rng := RandomNumberGenerator.new(); var wob := FastNoiseLite.new()
-var cfg := {"sens": 1.0, "vol": 0.9, "quality": 1, "leaves": 0, "view": 60.0, "start": 0, "clothes": 1, "updates": 1, "place": 0, "when": 0, "hour": 1, "stand": 0, "go": -1, "ease_v": "", "go_am": 330, "tags_now": 1, "testing": -1, "glare": 1.0, "invert": 0, "smooth": 1, "ease": 0, "slot": 1, "fast_now": 0, "binds": {}}
+var cfg := {"sens": 1.0, "vol": 0.9, "quality": 1, "leaves": 0, "view": 60.0, "start": 0, "clothes": 1, "updates": 1, "place": 0, "when": 0, "hour": 1, "stand": 0, "go": -1, "ease_v": "", "go_am": 330, "tags_now": 1, "testing": -1, "glare": 1.0, "deer": 0, "invert": 0, "smooth": 1, "ease": 0, "slot": 1, "fast_now": 0, "binds": {}}
 const PLACES := ["farm", "pocomoke"]; const PLACE_NAMES := ["The farm", "Pocomoke woods"]
 var chart := preload("res://scripts/chart.gd").new(); var view_edge := ColorRect.new()
 const LIGHT := 365.0            # 6:05 AM, light enough to shoot
@@ -585,7 +585,7 @@ func _process(dt: float) -> void:
 	if waiting and speed == 1: waiting = false
 	if test.has("prof"): _pt += Time.get_ticks_usec() - _p0; _pn += 1; if _pn % 3000 == 0: printerr("PROF us/frame ", _pt / _pn, " deer ", herd.size(), " t ", int(t))
 	light = scenery.time_of_day(minf(dusk, 1.5), am, _across()); (view_edge.material as ShaderMaterial).set_shader_parameter("dark", scenery.dim); ears.night = smoothstep(0.95, 1.12, dusk); ears.dawn = (smoothstep(1.12, 0.95, dusk) * smoothstep(0.25, 0.75, dusk)) if am else 0.0
-	for d in herd: d.body.dress(d.body.visible and cam.global_position.distance_to(d.pos) * cam.fov / 60.0 < 16.0, int(cfg.quality) > 0)
+	for d in herd: d.body.dress(d.body.visible and cam.global_position.distance_to(d.pos) * cam.fov / 60.0 < 16.0, _hairy())
 	_nerves(dt); _breath(dt); scenery.follow(cam.global_position); sign_.clear_leaves(cam.global_position, scenery.carpet_mats)
 	_shader_wind(air.now(), air.dir()); ears.wind(air.now(), dt)
 	_ending(dt, dusk)
@@ -993,7 +993,8 @@ func _pick(v: Node, name_: String, key: String, opts: Array, f: Callable) -> voi
 	for i in opts.size(): pop.set_item_as_radio_checkable(i, false)
 	o.selected = int(cfg[key]); o.item_selected.connect(func(i): cfg[key] = i; _save(); f.call()); h.add_child(o)
 ## Brightness on top of the time of day, only while the testing tools are on: turned up, it would let you see in the dark
-func _eyes() -> void: scenery.bright = float(cfg.glare) if int(cfg.testing) == 1 else 1.0; if not playing and not paused: _backdrop()
+func _hairy() -> bool: return int(cfg.quality) > 0 and (int(cfg.testing) != 1 or int(cfg.deer) < 2)
+func _eyes() -> void: Kit.Body.whole = int(cfg.testing) == 1 and int(cfg.deer) > 0; scenery.bright = float(cfg.glare) if int(cfg.testing) == 1 else 1.0; if not playing and not paused: _backdrop()
 ## Behind the menus the light is what it will be when you go out, or near enough to see by
 func _backdrop() -> void: var m := float(cfg.go); scenery.time_of_day(minf(dusk_at(m), 0.95), m < 720.0, clampf((m - FULL) / (LOWER - FULL), 0.0, 1.0))
 func _save() -> void:
