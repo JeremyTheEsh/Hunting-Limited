@@ -1,5 +1,6 @@
 class_name Scenery
 extends Node3D
+const Kit := preload("res://scripts/deer_kit.gd")
 ## Turns the land data into something to look at.
 var land: Land
 var bright := 1.0; var env := Environment.new(); var sky := ShaderMaterial.new(); var cover := 0.38; var haze := 1.0; var sun := DirectionalLight3D.new(); var moon := DirectionalLight3D.new()
@@ -19,6 +20,7 @@ var sm_all: Array = []           # every material that needs to know the propert
 func _tell(m: ShaderMaterial) -> void:
 	if land == null: return
 	m.set_shader_parameter("canopy", load("res://tex/canopy_%s.png" % land.id)); m.set_shader_parameter("land_size", land.half * 2.0); m.set_shader_parameter("eye_at", _eye_at)
+	if shade_vp: m.set_shader_parameter("shade_map", shade_vp.get_texture()); m.set_shader_parameter("shade_from", _shade_from)
 var _eye_at := Vector3.ZERO
 func _t(n: String) -> Texture2D: return load("res://tex/%s.png" % n)
 
@@ -30,7 +32,7 @@ func build(l: Land, wet: bool) -> void:
 	if leaves_air: sm_all.append(leaves_air.material_override)
 	for m in sm_all: _tell(m)
 	root = Node3D.new(); add_child(root); wet_mats = wet_mats.filter(func(m): return m in keep_mats); leaf_mats.clear(); carpets.clear(); carpet_mats.clear(); grass_nodes.clear(); live.clear(); todo.clear(); by64.clear(); _last = Vector2(1e9, 0)
-	_ground(); _things(); _carpets()
+	_ground(); _soft_shade(); _things(); _carpets()
 	if l.id == "farm": _field(); _far()
 	_stand(); _posted(); _water(); _beyond(); set_wet(wet)
 var keep_mats: Array[ShaderMaterial] = []
@@ -136,7 +138,7 @@ func _solo(at: Vector2) -> void:
 	var x := [Transform3D(Basis(Vector3.UP, 0.7), Vector3(at.x, land.height(at.x, at.y), at.y))]
 	for q in [["t11_n_w", "bark", 0.0, 46.0], ["t11_f_w", "bark", 46.0, 0.0], ["t11_n_l", "oakleaf", 0.0, 46.0], ["t11_f_l", "oakleaf", 46.0, 0.0]]: _mm(meshes[q[0]], _mat(q[1], Vector2(0, 100000), q[0].ends_with("_w")), x, q[2], q[3])
 
-const LEAFY := {"pine": {"ragged": 0.85, "fill": 0.10, "flutter": 0.55, "cut": 0.30, "through": 0.35, "tint": Color(0.98, 1.0, 0.94)}, "pinetuft": {"ragged": 0.7, "fill": 0.12, "flutter": 0.45, "cut": 0.30, "through": 0.35, "tint": Color(1.02, 1.04, 0.96)}, "holly": {"flutter": 0.30, "cut": 0.36, "through": 0.55, "tint": Color(1.0, 1.04, 0.96), "shine": 0.10, "puff": 0.72}, "gum": {"flutter": 1.0, "cut": 0.36, "through": 1.0}, "bare": {"flutter": 0.35, "cut": 0.24, "through": 0.0, "tint": Color(0.78, 0.78, 0.78), "twig": 1.0, "fill": 0.42}, "greenbriar": {"flutter": 0.6, "cut": 0.30, "through": 0.75, "tint": Color(0.80, 0.82, 0.76)}, "reeds": {"fill": 0.16, "flutter": 1.5, "cut": 0.28, "through": 0.30, "tint": Color(0.76, 0.80, 0.86)}, "oakleaf": {}}
+const LEAFY := {"pine": {"ragged": 0.85, "fill": 0.10, "flutter": 0.55, "cut": 0.30, "through": 0.35, "tint": Color(0.98, 1.0, 0.94)}, "pinetuft": {"ragged": 0.7, "fill": 0.12, "flutter": 0.45, "cut": 0.30, "through": 0.35, "tint": Color(1.02, 1.04, 0.96)}, "holly": {"flutter": 0.30, "cut": 0.36, "through": 0.55, "tint": Color(1.0, 1.04, 0.96), "shine": 0.10, "puff": 0.72}, "gum": {"flutter": 1.0, "cut": 0.36, "through": 1.0}, "bare": {"flutter": 0.35, "cut": 0.24, "through": 0.0, "tint": Color(0.60, 0.585, 0.57), "twig": 1.0, "fill": 0.42}, "greenbriar": {"rooted": 0.5, "flutter": 0.6, "cut": 0.30, "through": 0.75, "tint": Color(0.80, 0.82, 0.76)}, "reeds": {"rooted": 0.9, "fill": 0.16, "flutter": 1.6, "cut": 0.28, "through": 0.30, "tint": Color(0.76, 0.80, 0.86)}, "oakleaf": {}}
 const BARKS := {"pinebark": [1.35, Color(0.72, 0.74, 0.76), 0.35], "bark": [1.0, Color(0.80, 0.79, 0.78), 0.5], "bark2": [1.0, Color(0.72, 0.70, 0.68), 0.5], "bark3": [1.7, Color(0.95, 0.95, 0.93), 0.4], "bark4": [1.0, Color(0.70, 0.69, 0.68), 0.5], "snagbark": [1.0, Color(1, 1, 1), 0.1], "cypbark": [1.0, Color(0.95, 0.92, 0.90), 0.8], "vine": [1.0, Color(0.85, 1.0, 0.55), 0.0]}
 func _mat(n: String, span: Vector2, wood: bool, thin := false) -> ShaderMaterial:
 	var k := "%s|%d|%d%s" % [n, roundi(span.x), roundi(span.y), "|t" if thin and wood else ""]
@@ -484,7 +486,7 @@ func follow(p: Vector3, all := false) -> void:
 	if p.distance_to(_eye_at) > 0.05:
 		_eye_at = p
 		for m in sm_all: m.set_shader_parameter("eye_at", p)
-	stream(p, all)
+	stream(p, all); _shade_now(); _around_you(Vector2(p.x, p.z), all)
 	if ring and land.id != "farm": ring.position = Vector3(p.x, 0, p.z)
 	_feet_near(Vector2(p.x, p.z))
 	for m in carpet_mats: m.set_shader_parameter("eye", p)
@@ -518,15 +520,15 @@ func time_of_day(k: float, am := false, across := -1.0) -> float:
 	sc = sc.lerp(Color(1.0, 0.80, 0.66), 0.25 * early).lerp(Color(1.0, 0.94, 0.86), 0.7 * noon); gl = gl.lerp(Color(1.0, 0.55, 0.50), 0.22 * smoothstep(-8.0, 0.0, el) * early)
 	var up := smoothstep(-0.8, 3.0, el); dim = 1.0 - smoothstep(-9.0, 9.0, el) * lerpf(1.0, 0.82, grey)
 	sun.light_energy = 4.3 * up * lerpf(0.5, 1.0, smoothstep(1.0, 9.0, el)) * lerpf(1.0, 0.06, grey); sun.visible = sun.light_energy > 0.01; sun.light_color = sc; faint = grey > 0.85; _reach_of_sun()
-	sun.light_volumetric_fog_energy = 0.62
 	for q in [["zenith", zen], ["horizon", hor], ["glow", gl], ["sun_dir", ts], ["cover", cover], ["energy", (lerpf(0.34, 1.05, br) + 0.30 * smoothstep(5.0, -2.0, el) * smoothstep(-11.0, -4.0, el)) * _fade(el)], ["stars", smoothstep(-7.0, -13.0, el) * (1.0 - smoothstep(0.3, 0.8, cover))], ["sun_up", up * (1.0 - grey)], ["cloud_lit", sc.lerp(hor, 0.45 + 0.47 * smoothstep(-1.0, -7.0, el)) * lerpf(0.5, 1.05, br)], ["cloud_dark", zen.lerp(hor, 0.45) * lerpf(0.55, 0.85, br)], ["haze", (hor * lerpf(0.55, 1.0, br)).lerp(Color(0.56, 0.57, 0.58) * lerpf(0.4, 1.0, br), 0.5)], ["haze_e", lerpf(0.02, 0.46, pow(br, 1.3))]]: sky.set_shader_parameter(q[0], q[1])
 	if water_m:
 		var hz := (hor * lerpf(0.55, 1.0, br)).lerp(Color(0.56, 0.57, 0.58) * lerpf(0.4, 1.0, br), 0.5); var en := lerpf(0.34, 1.05, br); var lo := hor.srgb_to_linear() * en; var hi := zen.srgb_to_linear() * en
 		water_m.set_shader_parameter("haze", hz); water_m.set_shader_parameter("haze_e", lerpf(0.02, 0.46, pow(br, 1.3))); water_m.set_shader_parameter("sky_lo", Vector3(lo.r, lo.g, lo.b)); water_m.set_shader_parameter("sky_hi", Vector3(hi.r, hi.g, hi.b))
 	# under an open sky the light is cool and even; the woods take their share away in the shaders
-	env.ambient_light_color = hor.lerp(Color(0.56, 0.58, 0.60), 0.80); env.ambient_light_energy = lerpf(0.13, 1.26, pow(br, 0.88)) * lerpf(1.0, 1.10, grey) * lerpf(1.0, _fade(el), 0.45); BuckBody.sky_light(env.ambient_light_color * env.ambient_light_energy * 0.95); env.adjustment_saturation = lerpf(1.0, 0.45, smoothstep(0.50, 1.0, dim))          # in poor light your eyes lose the colours first
+	env.ambient_light_color = hor.lerp(Color(0.56, 0.58, 0.60), 0.80); env.ambient_light_energy = lerpf(0.13, 1.26, pow(br, 0.88)) * lerpf(1.0, 1.10, grey) * lerpf(1.0, _fade(el), 0.45); Kit.Body.sky_light(env.ambient_light_color * env.ambient_light_energy * 0.95); env.adjustment_saturation = lerpf(1.0, 0.45, smoothstep(0.50, 1.0, dim))          # in poor light your eyes lose the colours first
 	_grade(1.0 - smoothstep(0.35, 0.9, dim))
-	env.tonemap_exposure = lerpf(1.85, 1.72, smoothstep(0.1, 0.9, br)) * bright
+	_br = br; _expose()
+	_among(); var late := smoothstep(-3.0, -9.0, el); for m in carpet_mats + [ground_mat]: m.set_shader_parameter("night", late)
 	env.fog_density = 0.0015 * haze; env.volumetric_fog_density = 0.0040 * haze * lerpf(1.0, 1.5, early) * lerpf(1.0, 0.6, noon)
 	env.fog_light_color = (hor * lerpf(0.55, 1.0, br)).lerp(Color(0.56, 0.57, 0.58) * lerpf(0.4, 1.0, br), 0.5); env.fog_light_energy = lerpf(0.02, 0.46, pow(br, 1.3)); env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95)
 	moon.light_energy = 0.055 * smoothstep(-6.0, -12.0, el) * lerpf(1.0, 0.25, grey); moon.visible = moon.light_energy > 0.002
@@ -545,6 +547,47 @@ var ease_ := 0; var _vp: Viewport
 var faint := false               # an overcast sun hardly casts a shadow, so there is no sense in paying for them far away
 func _reach_of_sun() -> void:
 	sun.directional_shadow_max_distance = [70, 110, 140][_q] * [1.0, 0.85, 0.80, 0.70, 0.60, 0.50][ease_] * (0.4 if faint else 1.0); sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if faint else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	env.volumetric_fog_length = minf(110.0, sun.directional_shadow_max_distance * 0.96)      # mist past the last shadow would be lit as if no tree stood there
+	var far_ := sun.directional_shadow_max_distance if sun.visible else 0.5
+	if absf(far_ - _shade_from) > 0.1: _shade_reach()
+## Mist out in the open takes its light from the whole sky and the sun. In under the trees it stands in their shade, or the feet of the far trunks glow
+var among := 0.0; var _deep := Vector2.ZERO; var _deep_at := Vector2(1e9, 0)
+func _around_you(e: Vector2, now: bool) -> void:
+	if e.distance_to(_deep_at) > 2.0 or now: _deep_at = e; _deep = _how_deep(e)
+	if absf(_deep.x - among) + absf(_deep.y - gloom) < 0.004: return
+	var k := 1.0 if now else minf(get_process_delta_time() * 0.7, 1.0); among = lerpf(among, _deep.x, k); gloom = lerpf(gloom, _deep.y, k); _among(); _expose()
+func _among() -> void: env.fog_aerial_perspective = lerpf(0.5, 0.10, among); env.fog_sun_scatter = lerpf(0.07, 0.015, among); sun.light_volumetric_fog_energy = lerpf(0.62, 0.34, among)
+## Your eyes open up a little under thick pines, and narrow out where the sun gets in
+var _br := 1.0; var gloom := 0.0; var _over: Image; var _over_of := ""
+func _expose() -> void: env.tonemap_exposure = lerpf(1.85, 1.72, smoothstep(0.1, 0.9, _br)) * lerpf(1.0, lerpf(0.80, 1.18, gloom), smoothstep(0.15, 0.85, _br)) * bright
+func _how_deep(e: Vector2) -> Vector2:      # how far in the woods you are, and how thick they are overhead
+	if _over_of != land.id: _over_of = land.id; _over = Land.picture("res://tex/canopy_%s.png" % land.id)
+	var s := 0.0; var o := 0.0; var n := _over.get_width()
+	for i in 12:
+		var q := e + Vector2.from_angle(i * 2.4) * (4.0 + 4.0 * i); s += 1.0 - land.openness(q.x, q.y); var c := _over.get_pixel(clampi(int((q.x / land.half + 1.0) * 0.5 * n), 0, n - 1), clampi(int((q.y / land.half + 1.0) * 0.5 * n), 0, n - 1)); o += c.r + 0.8 * c.g
+	return Vector2(smoothstep(0.35, 0.95, s / 12.0), smoothstep(0.17, 0.50, o / 12.0))
+## Beyond the reach of real shadows the woods still stand in the sun's way. A small picture of the whole property, seen from above, holds how much of
+## the sun gets down to each spot. It is only worked out again when you or the sun have moved a little, so it costs next to nothing
+var shade_vp: SubViewport; var _shade_m := ShaderMaterial.new(); var _shade_from := 1e5; var _shade_eye := Vector2(1e9, 0); var _shade_sun := Vector3.ZERO; var _shade_cast := 0.0; var _woods := {}
+func _soft_shade() -> void:
+	if not _woods.has(land.id):
+		var im := Image.create_from_data(1024, 1024, false, Image.FORMAT_RGBAH, Land.unpack("res://data/%s_s.bin" % land.id)); im.generate_mipmaps(); _woods = {land.id: ImageTexture.create_from_image(im)}
+	if shade_vp == null:
+		shade_vp = SubViewport.new(); shade_vp.disable_3d = true; shade_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE; var r := ColorRect.new(); r.material = _shade_m; r.set_anchors_preset(Control.PRESET_FULL_RECT); shade_vp.add_child(r); _shade_m.shader = load("res://shaders/shade.gdshader")
+		shade_vp.size = Vector2i(1024, 1024); shade_vp.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(shade_vp); Kit.Body.shade_tex = shade_vp.get_texture(); for m in sm_all: _tell(m)
+	for q in [["woods", _woods[land.id]], ["height", heights], ["land_size", land.half * 2.0], ["cell", land.cell]]: _shade_m.set_shader_parameter(q[0], q[1])
+	_shade_eye = Vector2(1e9, 0); _shade_reach()
+func _shade_now() -> void:
+	if shade_vp == null: return
+	var e := Vector2(_eye_at.x, _eye_at.z); var by: Vector3 = (sun if sun.visible else moon).global_transform.basis.z; var cast := (92.0 * lod * wide_ if sun.visible else 0.0)
+	if e.distance_to(_shade_eye) < 3.0 and by.distance_to(_shade_sun) < 0.004 and absf(cast - _shade_cast) < 0.5: return
+	_shade_eye = e; _shade_sun = by; _shade_cast = cast
+	for q in [["eye", e], ["to_sun", by], ["cast", cast]]: _shade_m.set_shader_parameter(q[0], q[1])
+	shade_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+func _shade_reach() -> void:
+	_shade_from = sun.directional_shadow_max_distance if sun.visible else 0.5      # the moon casts no real shadows at all
+	for m in sm_all: m.set_shader_parameter("shade_from", _shade_from)
+	Kit.Body.sun_reach(_shade_from)
 func ease_off(k: int) -> void:
 	ease_ = k; if _vp == null: return
 	var sc: float = [1.0, 0.92, 0.85, 0.77, 0.70, 0.62][k] * (0.8 if _q == 0 else 1.0); _vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; _vp.scaling_3d_scale = sc; _vp.fsr_sharpness = 0.35

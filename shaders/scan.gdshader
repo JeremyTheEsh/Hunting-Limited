@@ -27,12 +27,16 @@ float shelter(vec3 w, float up){ vec2 c = textureLod(canopy, fold(w.xz/land_size
 uniform vec2 span = vec2(0.0,100000.0); varying float occ;
 varying vec3 wp; varying vec3 wn; varying float id; varying float hgt;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+varying float sunny;
+#define LOOSE 1.0
+#define GLINT 0.010
+#include "res://shaders/sun.gdshaderinc"
 void vertex(){
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; vec3 o = MODEL_MATRIX[3].xyz; id = hash(floor(o.xz*7.0)); hgt = VERTEX.y;
 	if(flutter>0.0){ float k = COLOR.r*flutter, b = blow(o.xz)*mix(0.55,1.0,shelter(p,hgt)), ph = o.x*1.7+o.z*2.3; vec2 dw = downwind(), sw = swing(ph+dot(p,vec3(0.7,0.5,0.6)),2.3);
 		vec2 bw = dw*(0.17+0.11*sw.x)+vec2(-dw.y,dw.x)*0.07*sw.y; float shiver = 0.009*sqrt(b)*(0.55+0.45*sin(TIME*1.3+p.x*1.9+p.z*1.3));
 		vec3 w = vec3(bw.x,-0.22*b,bw.y)*b*k + vec3(sin(TIME*6.1+p.y*7.0+ph),0.8*sin(TIME*7.3+p.x*8.0),sin(TIME*5.3+p.z*7.0))*shiver*k; VERTEX += inverse(mat3(MODEL_MATRIX))*w; }
-	wp = p; wn = mat3(MODEL_MATRIX)*NORMAL; occ = shelter(p,hgt*length(MODEL_MATRIX[1].xyz)); float far_ = distance(o.xz,eye_at.xz)+(fract(sin(dot(floor(o.xz*5.0),vec2(127.1,311.7)))*43758.5453)-0.5)*7.0;  if((span.x>0.0&&far_<span.x)||far_>=span.y) VERTEX = vec3(0.0);
+	wp = p; wn = mat3(MODEL_MATRIX)*NORMAL; occ = shelter(p,hgt*length(MODEL_MATRIX[1].xyz)); sunny = sun_through(p,hgt*length(MODEL_MATRIX[1].xyz),-(VIEW_MATRIX*vec4(p,1.0)).z); float far_ = distance(o.xz,eye_at.xz)+(fract(sin(dot(floor(o.xz*5.0),vec2(127.1,311.7)))*43758.5453)-0.5)*7.0;  if((span.x>0.0&&far_<span.x)||far_>=span.y) VERTEX = vec3(0.0);
 }
 void fragment(){
 	vec4 c = texture(tex,UV); vec4 n = texture(tex_n,UV);

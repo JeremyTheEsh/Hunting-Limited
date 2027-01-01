@@ -1,7 +1,7 @@
 extends RefCounted
 ## Who each deer is. What he was born with stays for life: his frame, his coat, the white patch on his ribs, the way his antlers want to
 ## grow. Age, the rut and the season are laid over that, so the same buck can be known again next November.
-const Horns := preload("res://scripts/horns.gd"); const Hide := preload("res://scripts/hide.gd")
+const Horns := preload("res://scripts/horns.gd")
 static func _bell(r: RandomNumberGenerator, wide := 1.0) -> float: return snappedf(clampf(r.randfn(), -2.2, 2.2) * wide, 0.001)
 static func born(r: RandomNumberGenerator, doe: bool) -> Dictionary:
 	var q := {"s": snappedf(r.randf() * 50.0, 0.001), "frame": snappedf(1.0 + _bell(r, 0.026), 0.001), "build": _bell(r, 0.62), "tone": _bell(r, 0.5), "red": _bell(r, 0.5), "legs": _bell(r, 0.5), "white": _bell(r, 0.5), "black": _bell(r, 0.5), "salt": _bell(r, 0.5), "patch": 0.0, "ear": 0}

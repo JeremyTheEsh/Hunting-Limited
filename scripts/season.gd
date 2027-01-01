@@ -2,7 +2,7 @@ extends RefCounted
 ## The deer that live here, what they remember, and how many evenings you have had. Saved between sits.
 ## Each save is one file. The first keeps the name it had before there were several.
 const SLOTS := 12
-const Kin := preload("res://scripts/kin.gd"); const Horns := preload("res://scripts/horns.gd")
+const Kit := preload("res://scripts/deer_kit.gd"); static var Kin: GDScript = Kit.Kin; static var Horns: GDScript = Kit.Horns
 static func size(b: Dictionary) -> float: return Kin.size(looks(b), int(b.get("age", 3)), false)      # how big he is, antlers and all
 static func _sum(a: Array) -> float: return a.reduce(func(x, y): return x + y, 0.0)
 ## What he was born with. Bucks from before 1.6 get it the first time anybody asks
@@ -77,7 +77,7 @@ func _buck(age, was := 0, look := {}) -> Dictionary:
 func _kind(was: String, age: int, inch := 0.0) -> Dictionary: return _buck(age, 0, Kin.like(was, age, rng.randi() % 9999, inch))
 ## The kind of rack he carries this year, and what you'd call him
 static func _sort(b: Dictionary, others: Array) -> void:
-	var m := sheet(b); var n := int(m.points); b["rack"] = "spike" if n <= 2 else "fork" if n <= 4 and float(m.gross) < 70 else "six" if n <= 6 else "eight" if n <= 9 and float(m.spread) < 18.5 else "ten" if float(m.spread) < 18.5 else "wide"
+	var m := sheet(b); var n := int(m.points); b["rack"] = "spike" if n <= 2 else "fork" if n <= 4 and float(m.gross) < 70 else "six" if n <= 6 else "eight" if n <= 9 and float(m.spread) < 17.0 else "ten" if float(m.spread) < 17.0 else "wide"
 	var nm: String = Horns.name_of(Kin.rack(b.look, int(b.age))); var used := others.filter(func(q): return q != b).map(func(q): return str(q.get("name", "")))
 	if nm in used:
 		var t := float(b.look.tone); for w in [["dark" if t < 0 else "pale", absf(t) > 0.15], ["torn-ear", int(b.look.ear) > 0], ["old" if int(b.age) >= 5 else "young", int(b.age) in [1, 2, 5, 6, 7, 8, 9]], ["other", true], ["gray", true], ["shy", true]]:

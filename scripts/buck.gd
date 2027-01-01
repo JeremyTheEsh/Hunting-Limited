@@ -3,7 +3,7 @@ extends RefCounted
 ## His nose, ears, eyes, nerves and habits.
 enum { BED, TRAVEL, STAGE, FEED, ALERT, CURIOUS, CHASE, FLEE, HIT, DOWN, GONE, LAID }
 const NAMES := ["bed", "travel", "stage", "feed", "alert", "curious", "chase", "flee", "hit", "down", "gone", "laid"]
-var land: Land; var air: Air; var body: BuckBody; var ears: Ears
+var land: Land; var air: Air; var body: Node3D; var ears: Ears
 var hunter: Callable            # () -> Vector3, eye position
 var log_cb: Callable
 var rng := RandomNumberGenerator.new()
@@ -38,7 +38,7 @@ var lead: Buck = null; var lag := Vector2.ZERO      # a doe following another
 var drip: Callable; var tracks: Callable
 var signs := 0; var ear_t := -1.0; var need := INF; var lain := 0.0; var jumped := 0; var bled := 0.0; var tagged := false; var nudged := {}; var hit_at := Vector3.ZERO; var hit_yd := 0.0
 
-func start(l: Land, a: Air, b: BuckBody, e: Ears, is_wet: bool, sd: int, opt := {}) -> void:
+func start(l: Land, a: Air, b: Node3D, e: Ears, is_wet: bool, sd: int, opt := {}) -> void:
 	who = opt.get("who", "buck"); doe = opt.get("doe", false); button = opt.get("button", false); rack = opt.get("rack", "eight"); info = opt.get("info"); lead = opt.get("lead"); kin = opt.get("kin", {}); young = opt.get("young", false)
 	land = l; air = a; body = b; ears = e; wet = is_wet; rng.seed = sd; body.rng.seed = sd + 1
 	boldness = clampf(info.bold + float(opt.get("rut", 0.0)) * 0.15, 0, 0.95) if info != null else rng.randf_range(0.25, 0.9)
@@ -338,7 +338,7 @@ func _grunt(p: Vector3, d: float, snr: float) -> void:
 	if state == ALERT: look_at_pt = p; timer = maxf(timer, 5); _nervous(-0.03); return
 	if d < 9: startle(p, 0.3, "call from right on top of him"); return
 	if rng.randf() < 0.45 + 0.45 * boldness - 0.7 * alarm - 0.14 * (calls - 1):
-		detour = null; nib_t = 0; _go(CURIOUS); timer = rng.randf_range(2.5, 6); moving = false; want_speed = 0; look_at_pt = p; head = "up"
+		detour = null; nib_t = 0; _go(CURIOUS); timer = rng.randf_range(2.5, 6); moving = false; want_speed = 0; look_at_pt = p; head = "peer"
 		# he'd rather come in from downwind, where his nose can check the story
 		var toward := Vector2(pos.x - p.x, pos.z - p.z).normalized(); var w := air.dir()
 		var turn := clampf(toward.angle_to(w), -1.1, 1.1) * lerpf(0.9, 0.35, boldness)
@@ -463,8 +463,8 @@ func step(dt: float, motion: float) -> void:
 				else: _go(FEED); goal = _feed_spot(); moving = true; fed = rng.randf_range(90, 330)
 		FEED: _feed(dt)
 		ALERT:
-			want_speed = 0; head = "up"; alarm = maxf(0.0, alarm - 0.008 * dt)
-			if alarm > 0.42 and ears and rng.randf() < dt * 0.10: ears.at("stomp", pos, -5)
+			want_speed = 0; head = "peer"; alarm = maxf(0.0, alarm - 0.008 * dt)
+			if alarm > 0.42 and ears and rng.randf() < dt * 0.10: ears.at("stomp", pos, -5); body.stamp()
 			if timer <= 0:
 				look_at_pt = null
 				if button and alarm < 0.75 and rng.randf() < 0.45:      # what IS that? He comes a little closer to find out
@@ -491,12 +491,12 @@ func step(dt: float, motion: float) -> void:
 			want_speed = 0; head = "up" if fmod(clock, 11.0) < 6.0 else "walk"; body.lie = move_toward(body.lie, 1.0, dt * 0.9); pass_time(dt / 60.0)
 			if state == LAID and to_hunter() < 26.0 + 14.0 * boldness: bump()
 		DOWN: body.lie = move_toward(body.lie, 0.0, dt * 2); dead = move_toward(dead, 1.0, dt * (2.6 if hit.get("kind", "") == "spine" else 1.5)); head = "down"; look_at_pt = null
-	_move(dt)
+	_wait_for_him(dt); _move(dt)
 	closest = minf(closest, to_hunter() / Land.YD)
 	var lk := 0.0
 	if look_at_pt != null and state != FLEE and state != HIT:
 		var p: Vector3 = look_at_pt; lk = angle_difference(yaw, atan2(-(p.x - pos.x), -(p.z - pos.z)))
-	elif not moving and head == "up": lk = 1.1 * sin(clock * 0.31 + 2 * sin(clock * 0.13))
+	elif not moving and head in ["up", "peer"]: lk = 1.1 * sin(clock * 0.31 + 2 * sin(clock * 0.13))
 	if to_hunter() > 250.0 and dead < 0.5: body.visible = false; body.position = pos; return
 	if not left_farm: body.visible = true
 	body.pose(dt, pos, yaw, speed, head, lk, duck, flag, dead)
@@ -542,7 +542,7 @@ func _sense(dt: float, motion: float) -> void:
 	if state == CHASE: _sense_chasing(dt, motion); return
 	if state >= FLEE: return
 	if to_hunter() > 260.0: return
-	var nose := body.nose(); scent_now = air.scent_at(nose)
+	var nose: Vector3 = body.nose(); scent_now = air.scent_at(nose)
 	if state == BED:                      # lying down he sees little through the cover, but his nose never sleeps
 		alarm = maxf(0.0, alarm - 0.004 * dt); if scent_now > 0.02: _smells(dt * 0.5 * minf(scent_now / 0.02, 4.0))
 		var hb: Vector3 = hunter.call(); var db := hb.distance_to(nose)
@@ -575,7 +575,7 @@ func _sense(dt: float, motion: float) -> void:
 var upright := 0.0               # set by the game: 0 up in the stand, 1 standing on the ground, less when crouched
 func _sees(h: Vector3, motion: float) -> float:
 	if button: motion *= 0.7
-	var e := body.eyes(); var d := e.distance_to(h)
+	var e: Vector3 = body.eyes(); var d: float = e.distance_to(h)
 	var a := absf(angle_difference(yaw + body.look, atan2(-(h.x - e.x), -(h.z - e.z))))
 	var fov := 1.0 if a < 0.9 else (0.88 if a < 1.9 else (0.6 if a < 2.6 else 0.05))      # nearly all the way round
 	var up := {"graze": 0.28, "down": 0.4, "nibble": 0.5, "walk": 0.85, "trail": 0.7}.get(head, 1.0) as float
@@ -694,7 +694,7 @@ func _curious(_dt: float) -> void:
 		if moving: moving = false; timer = rng.randf_range(9, 24); _arrived = true
 		elif _arrived and timer < 0.1:
 			_arrived = false; look_at_pt = null; alarm += 0.05; _rejoin(); return
-	want_speed = 0.85 if moving else 0.0; head = "walk" if moving else "up"
+	want_speed = 0.85 if moving else 0.0; head = "walk" if moving else "peer"
 var _arrived := false
 
 func _rejoin() -> void:
@@ -717,11 +717,20 @@ var leaving := false
 var wetfoot := false; var _side := 1.0; var _wade := 0.0
 func wading_near(h: Vector2, d: Vector2) -> bool: return land.depth(h.x + d.x * (2.5 + speed * 0.8), h.y + d.y * (2.5 + speed * 0.8)) > 0.45
 func _out(q: Vector2, inside: float) -> bool: return absf(q.x) > land.lim - inside or absf(q.y) > land.lim - inside
+## He can't walk off while he is still folding his legs or getting them under him. Running for his life is another matter. A deer too far off to be
+## drawn isn't being moved through it either, so he is never held; and nothing holds him longer than getting up could take
+var _held := 0.0
+func _wait_for_him(dt: float) -> void:
+	if not body.visible or state in [FLEE, HIT, DOWN] or not body.busy(): _held = 0.0; return
+	_held = 0.0 if body.lie > 0.5 else _held + dt      # the wait is counted from when he starts to get up, not from when he lay down
+	if _held < 9.0: want_speed = 0.0; speed = 0.0
 func _move(dt: float) -> void:
 	var ws := want_speed * (1.0 + 0.30 * _n.get_noise_1d(clock * 0.45 + 50)) if want_speed < 3 else want_speed
-	speed = move_toward(speed, ws, dt * (18.0 if state == DOWN else 8.0 if state == CHASE else 14.0 if state == FLEE or (state == HIT and want_speed > 5) else (5.0 if state == HIT else 1.6)))
+	# his own legs have the last word on how fast he really goes and how quickly he comes round. The old deer had no say in it
+	var legs := body.has_method("drive")
+	if not legs: speed = move_toward(speed, ws, dt * (18.0 if state == DOWN else 8.0 if state == CHASE else 14.0 if state == FLEE or (state == HIT and want_speed > 5) else (5.0 if state == HIT else 1.6)))
 	if leaving and state == STAGE: _go_quiet()
-	if speed < 0.02: return
+	if speed < 0.02 and (not legs or ws < 0.02): return
 	var here := Vector2(pos.x, pos.z); var tgt := goal
 	if state == TRAVEL or (state == ALERT and after_alert == TRAVEL): tgt = route[mini(idx + 1, route.size() - 1)]
 	if detour != null and state == TRAVEL: tgt = detour
@@ -735,7 +744,8 @@ func _move(dt: float) -> void:
 		_wade = 0.25; _side = -1.0 if land.depth(here.x + d.rotated(-0.9).x * 5.0, here.y + d.rotated(-0.9).y * 5.0) < land.depth(here.x + d.rotated(0.9).x * 5.0, here.y + d.rotated(0.9).y * 5.0) else 1.0
 	if _wade > -1.0 and land.id != "farm" and wading_near(here, d): d = d.rotated(1.2 * _side)
 	d = d.normalized()
-	yaw = rotate_toward(yaw, atan2(-d.x, -d.y), dt * (6.0 if speed > 3 else 1.7))
+	if legs: var r: Vector2 = body.drive(dt, speed, yaw, ws, atan2(-d.x, -d.y), 6.0 if speed > 3 else 1.7); speed = r.x; yaw = r.y
+	else: yaw = rotate_toward(yaw, atan2(-d.x, -d.y), dt * (6.0 if speed > 3 else 1.7))
 	var f := Vector2(-sin(yaw), -cos(yaw)); here += f * speed * dt
 	if speed > 3 or state == FLEE or state == HIT: run_left -= speed * dt
 	if state == HIT and speed > 0.3: _bleed(speed * dt)

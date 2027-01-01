@@ -35,6 +35,10 @@ uniform float reach = 26.0; varying float near_;
 float flat_(vec2 p){ vec2 q = (p+0.5*land_size)/cell; ivec2 i = ivec2(floor(q)); vec2 f = fract(q); float a = hgt(i), b = hgt(i+ivec2(1,0)), c = hgt(i+ivec2(0,1)), d = hgt(i+ivec2(1,1)); return f.x+f.y < 1.0 ? a+(b-a)*f.x+(c-a)*f.y : d+(c-d)*(1.0-f.x)+(b-d)*(1.0-f.y); }
 // how high litter has piled against a trunk of radius r: more on some sides than others, nothing at the outer edge
 float heap(vec2 off, float r, float sd){ float an = atan(off.x,off.y), l = length(off); float w = 0.62+0.24*sin(an*2.0+sd*6.28)+0.14*sin(an*5.0-sd*17.0)+0.12*sin(an*9.0+sd*40.0); float R = (r*2.7+0.34)*(0.82+0.22*sin(an*3.0+sd*9.0)*0.7+0.10*sin(an*7.0+sd*31.0)); float u = clamp((l-r*0.9)/max(R-r*0.9,0.01),0.0,1.0); w += 0.16*sin(an*23.0+sd*70.0)+0.10*sin(an*37.0-sd*51.0); return min(0.055+0.42*r,0.170)*w*pow(1.0-u,1.6); }
+varying float sunny;
+#define LOOSE 1.0
+#define GLINT 0.0035
+#include "res://shaders/sun.gdshaderinc"
 void vertex(){
 	vec3 o = (MODEL_MATRIX*vec4(0.0,0.0,0.0,1.0)).xyz; float r = INSTANCE_CUSTOM.r, sd = INSTANCE_CUSTOM.g; float u = VERTEX.y; vec2 dir = VERTEX.xz; vec2 off = dir*mix(r*0.75,r*3.0+0.44,u);
 	float show = smoothstep(reach,reach*0.68,distance(o.xz,eye_at.xz)); vec2 p = o.xz+off; const float e = 0.03;
@@ -74,7 +78,7 @@ void fragment(){
 	C = mix(C, Sx.rgb*vec3(1.12,1.07,1.0)*mix(0.95,1.35,big)*mix(0.85,1.08,mid), sm); NN = mix(NN,Sn,sm); hh = mix(hh,Sx.a,sm);
 	float md = smoothstep(0.20,0.75,z.b+(vn(wp.xz*0.7+31.0)-0.5)*0.45); vec4 Mx = texture(mud,wp.xz/2.7); vec4 Mn = texture(mud_n,wp.xz/2.7); float mm = hb(hh,Mx.a,md*0.95); vec3 mc = mix(vec3(dot(Mx.rgb,vec3(0.33))),Mx.rgb,0.55)*vec3(0.78,0.68,0.58);
 	C = mix(C,mc,mm); NN = mix(NN,Mn,mm); float damp = max(wet, max(mm*0.75, smoothstep(-0.02,0.05,pool)));
-	ALBEDO = C*mix(1.0,0.50,damp); vec2 nxy = NN.xy; NORMAL_MAP = vec3(nxy, 1.0); NORMAL_MAP_DEPTH = mix(mix(0.45,0.95,max(k,ps)),0.8,edge)*mix(1.0,0.55,farw);
+	sunny = sun_through(wp,0.0,-VERTEX.z); ALBEDO = C*mix(1.0,0.50,damp)*mix(1.0,1.65,night); vec2 nxy = NN.xy; NORMAL_MAP = vec3(nxy, 1.0); NORMAL_MAP_DEPTH = mix(mix(0.45,0.95,max(k,ps)),0.8,edge)*mix(1.0,0.55,farw);
 	ROUGHNESS = mix(clamp(NN.b*1.08,0.72,1.0),0.58,damp); SPECULAR = mix(0.14,0.22,damp)*mix(0.35,1.0,occ);
 	AO = occ*mix(1.0, smoothstep(0.02,0.40,hh), 0.45*(1.0-edge)); AO_LIGHT_AFFECT = 0.30; ALBEDO *= mix(vec3(0.60,0.57,0.55),vec3(1.0),near_); AO *= mix(0.55,1.0,near_);
 }

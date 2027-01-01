@@ -1,4 +1,5 @@
 extends RefCounted
+const Kit := preload("res://scripts/deer_kit.gd")
 ## The bigger menu pages: settings, how to play, trophies, trail camera pictures and the deer you have seen
 var g
 const PAPER := Color(0.95, 0.91, 0.80); const DIM := Color(0.70, 0.67, 0.60); const GOLD := Color(0.92, 0.72, 0.42); const RED := Color(0.93, 0.45, 0.32)
@@ -42,12 +43,13 @@ func _general(v: Node) -> void:
 	if not g.paused:
 		g._pick(v, "New versions", "updates", ["Don't check", "Check when the game starts"], func(): if int(g.cfg.updates) == 1: g.updater.check())
 		if g.updater.last() != "": g._btn(v, "Go back to version %s" % g.updater.last(), g.updater.go_back)
-	g._pick(v, "Testing keys", "testing", ["Off", "On: T speeds up, Y skips to a deer"], func(): pass)
+	_head(v, "For testing"); g._pick(v, "Testing tools", "testing", ["Off", "On: T speeds up, Y skips to a deer"], func(): g._eyes(); settings())
+	if int(g.cfg.testing) == 1: _slide(v, "Brightness", "glare", 0.5, 1.6)
 	g._gap(v, 4); g._lab(v, "Version %s" % g.VERSION, 16, DIM)
 func _graphics(v: Node) -> void:
 	_head(v, "Picture"); g._pick(v, "Graphics", "quality", ["Low", "Medium", "High"], func(): g.cfg.ease = 0; g.scenery.ease_ = 0; g._save(); g.scenery.quality(int(g.cfg.quality), g.get_viewport()))
 	g._pick(v, "Keep it smooth", "smooth", ["Off: never touch the picture", "On: ease off if it gets choppy"], func(): g.cfg.ease = 0; g.scenery.ease_off(0); g._save())
-	_slide(v, "Brightness", "bright", 0.7, 1.6); _slide(v, "View width", "view", 45.0, 80.0)
+	_slide(v, "View width", "view", 45.0, 80.0)
 	if not g.paused: _head(v, "Is it running well?"); _wide(g._lab(v, "This looks around the woods with different settings and writes down how fast each one runs. The game starts again by itself when it's done.", 17, DIM), 740); g._btn(v, "Test the graphics on this computer (2 minutes)", func(): g._save(); OS.create_process(OS.get_executable_path(), ["--", "--bench", "--back", "--map=" + g.land.id]); g.get_tree().quit())
 func _sound(v: Node) -> void:
 	_head(v, "Volume"); _slide(v, "Volume", "vol", 0.0, 1.0); _head(v, "Headphone check"); _wide(g._lab(v, "You hunt with your ears in this game, so wear headphones, the right way round. Click one of these, close your eyes and see if it matches.", 17, DIM), 740); var h: HBoxContainer = g._row(v)
@@ -169,7 +171,7 @@ func trophies(i: int) -> void:
 		var h1: HBoxContainer = g._row(v); var l1: Label = g._lab(h1, "Points", 17, DIM); l1.custom_minimum_size.x = 170; g._lab(h1, str(s.points), 17)
 	g._gap(v, 6); g._lab(v, "Drag to turn. Wheel to get closer.", 16, DIM); var h: HBoxContainer = g._row(v); g._btn(h, "Previous", func(): trophies(i - 1)); g._btn(h, "Next", func(): trophies(i + 1)); g._btn(v, "Back", score, true); _stand(q)
 func _stand(q: Dictionary) -> void:
-	var kd := str(q.get("kind", "")); var buck_: bool = q.has("rack") or kd == "spike"; var b := BuckBody.new(); g.add_child(b); var S = g.season
+	var kd := str(q.get("kind", "")); var buck_: bool = q.has("rack") or kd == "spike"; var b := Kit.new_body(); g.add_child(b); var S = g.season
 	if buck_: if not q.has("rack"): q["rack"] = "spike"; S.looks(q); q.erase("rack")
 	if buck_: S.looks(q)
 	elif not q.has("look"): var r := RandomNumberGenerator.new(); r.seed = hash("%s %s" % [q.day, q.yd]); q["look"] = S.Kin.born(r, kd != "button")      # shot before anyone kept track of who she was

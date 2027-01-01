@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, alpha_to_coverage;
 uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform float flutter = 1.0;
+uniform float rooted = 0.0;         // grows from the ground: the foot stays put and it bends more the higher up, all it's going to by this height
 uniform float cut = 0.38;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float through = 0.55;      // how much sun shows through a leaf
@@ -29,12 +30,16 @@ uniform float fill = 0.28;          // how much thin things are thickened with d
 uniform vec2 span = vec2(0.0,100000.0);   // drawn between these distances, melting into the next model
 varying vec3 outw; varying float deep; varying float melt; varying float occ;
 varying float shade; varying float dist; varying vec3 wpos;
+varying float sunny;
+#define LOOSE 1.0
+#define GLINT (0.006*(1.0-twig))
+#include "res://shaders/sun.gdshaderinc"
 void vertex(){
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; vec3 oo = MODEL_MATRIX[3].xyz; float up = VERTEX.y*length(MODEL_MATRIX[1].xyz);
-	float k = COLOR.r*flutter, b = blow(p.xz)*mix(1.0,mix(0.55,1.0,shelter(p,up)),smoothstep(9.0,2.0,up)), ph = oo.x*1.7+oo.z*2.3; vec2 dw = downwind(), sw = swing(ph+dot(p,vec3(0.55,0.35,0.45)),mix(2.4,1.7,smoothstep(1.0,8.0,up)));
+	float k = COLOR.r*flutter*(rooted>0.0 ? pow(clamp(VERTEX.y/rooted,0.0,1.0),1.3) : 1.0), b = blow(p.xz)*mix(1.0,mix(0.55,1.0,shelter(p,up)),smoothstep(9.0,2.0,up)), ph = oo.x*1.7+oo.z*2.3; vec2 dw = downwind(), sw = swing(ph+dot(p,vec3(0.55,0.35,0.45)),mix(2.4,1.7,smoothstep(1.0,8.0,up)));
 	vec2 bw = dw*(0.21+0.13*sw.x)+vec2(-dw.y,dw.x)*0.09*sw.y; float shiver = 0.018*sqrt(b)*(0.55+0.45*sin(TIME*1.2+p.x*1.3+p.z*0.9)); vec2 tb = flutter > 0.0 ? trunk_bend(oo,up) : vec2(0.0);
 	vec3 w = vec3(bw.x,-0.20*b,bw.y)*b*k + vec3(sin(TIME*5.7+p.y*4.0+ph),0.8*sin(TIME*6.9+p.x*5.0),sin(TIME*5.1+p.z*4.0))*shiver*k + vec3(tb.x,0.0,tb.y);
-	outw = normalize(mat3(MODEL_MATRIX)*vec3(VERTEX.x,0.35*length(VERTEX.xz)+0.12,VERTEX.z)); deep = smoothstep(0.15,0.85,COLOR.g); VERTEX += inverse(mat3(MODEL_MATRIX))*w; shade = COLOR.g; vec3 o = MODEL_MATRIX[3].xyz; float far_ = distance(o.xz,eye_at.xz)+(fract(sin(dot(floor(o.xz*5.0),vec2(127.1,311.7)))*43758.5453)-0.5)*7.0; melt = ((span.x>0.0&&far_<span.x)||far_>=span.y) ? 0.0 : 1.0; wpos = p; occ = shelter(p,VERTEX.y*length(MODEL_MATRIX[1].xyz)); if(melt<=0.0) VERTEX = vec3(0.0); dist = length((MODELVIEW_MATRIX*vec4(VERTEX,1.0)).xyz);
+	outw = normalize(mat3(MODEL_MATRIX)*vec3(VERTEX.x,0.35*length(VERTEX.xz)+0.12,VERTEX.z)); deep = smoothstep(0.15,0.85,COLOR.g); VERTEX += inverse(mat3(MODEL_MATRIX))*w; shade = COLOR.g; vec3 o = MODEL_MATRIX[3].xyz; float far_ = distance(o.xz,eye_at.xz)+(fract(sin(dot(floor(o.xz*5.0),vec2(127.1,311.7)))*43758.5453)-0.5)*7.0; melt = ((span.x>0.0&&far_<span.x)||far_>=span.y) ? 0.0 : 1.0; wpos = p; occ = shelter(p,VERTEX.y*length(MODEL_MATRIX[1].xyz)); sunny = sun_through(p,up,-(VIEW_MATRIX*vec4(p,1.0)).z); if(melt<=0.0) VERTEX = vec3(0.0); dist = length((MODELVIEW_MATRIX*vec4(VERTEX,1.0)).xyz);
 }
 void fragment(){
 	vec3 gn = normalize(cross(dFdx(VERTEX),dFdy(VERTEX))); if(abs(dot(gn,normalize(VERTEX)))<mix(0.13,0.05,twig)) discard;      // a flat card seen edge-on gives itself away

@@ -38,6 +38,10 @@ float ground(vec2 p){
 	float a = texelFetch(height,i,0).r, b = texelFetch(height,i+ivec2(1,0),0).r, c = texelFetch(height,i+ivec2(0,1),0).r, d = texelFetch(height,i+ivec2(1,1),0).r;
 	return f.x+f.y < 1.0 ? a+(b-a)*f.x+(c-a)*f.y : d+(c-d)*(1.0-f.x)+(b-d)*(1.0-f.y);
 }
+varying float sunny;
+#define LOOSE 0.52
+#define GLINT 0.004
+#include "res://shaders/sun.gdshaderinc"
 void vertex(){
 	vec2 b = MODEL_MATRIX[3].xz; vec2 w = b + box*floor((eye.xz-b)/box+0.5); vec4 r = h4(floor(w*50.0));
 	w += (r.zw-0.5)*0.35; vec2 uv = w/land_size+0.5; vec4 zn = textureLod(zone,uv,0.0); float pool = textureLod(feel,uv,0.0).r; vec4 s = textureLod(splat,uv,0.0); float ug = textureLod(under,uv,0.0).r; float open = s.b;
@@ -67,12 +71,12 @@ void vertex(){
 	}
 	v.xz = q*v.xz; n.xz = q*n.xz; float h = ground(w); vec2 sl = vec2(ground(w+vec2(0.8,0.0))-h, ground(w+vec2(0.0,0.8))-h)/0.8;
 	vec3 wp = vec3(w.x,h,w.y)+v*size; wp.y += dot(sl,v.xz*size); n = normalize(n+vec3(-sl.x,0.0,-sl.y)*0.8);
-	occ = shelter(wp,0.0); VERTEX = (VIEW_MATRIX*vec4(wp,1.0)).xyz; NORMAL = normalize(mat3(VIEW_MATRIX)*n);
+	occ = shelter(wp,0.0); VERTEX = (VIEW_MATRIX*vec4(wp,1.0)).xyz; sunny = sun_through(wp,0.0,-VERTEX.z); NORMAL = normalize(mat3(VIEW_MATRIX)*n);
 	if(size<0.001) VERTEX = vec3(0.0,0.0,1.0);
 }
 void fragment(){
 	vec4 c = texture(tex,UV);
 	if(kind==0){ if(c.a<0.42) discard; ALBEDO = c.rgb*mix(vec3(dot(col,vec3(0.33))),col,0.9)*mix(vec3(1.0),vec3(0.96,1.02,0.93),0.9)*mix(1.0,0.5,wet); ROUGHNESS = mix(0.72,0.4,wet); SPECULAR = 0.28; BACKLIGHT = c.rgb*0.10; }
 	else { ALBEDO = col*(c.rgb*1.9)*mix(1.0,0.6,wet); ROUGHNESS = 0.92; SPECULAR = 0.06; BACKLIGHT = col*thru; }
-	AO = occ; AO_LIGHT_AFFECT = 0.25; if(!FRONT_FACING) NORMAL = -NORMAL;
+	AO = occ*mix(1.0,kind==0?0.58:0.75,night); AO_LIGHT_AFFECT = 0.25*(1.0-night); if(!FRONT_FACING) NORMAL = -NORMAL;
 }

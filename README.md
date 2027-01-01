@@ -2,7 +2,7 @@
 
 The full Godot project for Hunting Limited: scripts, shaders, models, textures and sounds.
 
-This is the source for version 1.6. To just play the game, go to the [main page](https://github.com/JeremyTheEsh/Hunting-Limited).
+This is the source for version 1.7. To just play the game, go to the [main page](https://github.com/JeremyTheEsh/Hunting-Limited).
 
 ## Open it
 
@@ -15,7 +15,9 @@ This is the source for version 1.6. To just play the game, go to the [main page]
 
 - `scripts/main.gd`: the hunt itself and the hunter
 - `scripts/buck.gd`: how deer see, hear, smell and decide
-- `scripts/buckbody.gd`, `hide.gd`, `kin.gd`, `horns.gd`: the deer's body, coat, family traits and antlers
+- `deer`: the deer himself: body, coat, antlers, family traits and every movement (see the README in there)
+- `scripts/deer_kit.gd`: the one place the game picks which deer to use
+- `scripts/kin.gd`, `horns.gd`: the old antlers, kept only so bucks in older saves can be matched to new ones
 - `scripts/season.gd`: seasons, saves, tags and scoring
 - `scripts/scenery.gd`, `land.gd`: the woods and the ground
 - `scripts/bow.gd`, `gear.gd`, `cams.gd`: the bow, the gear and the trail cameras

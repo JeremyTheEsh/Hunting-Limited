@@ -25,12 +25,16 @@ uniform vec2 span = vec2(0.0,100000.0); varying float occ;
 uniform float spread = 1.0;
 varying vec3 wn; varying float hgt; varying float id;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+varying float sunny;
+#define LOOSE 1.0
+#define GLINT 0.008
+#include "res://shaders/sun.gdshaderinc"
 void vertex(){
 	vec3 o = (MODEL_MATRIX*vec4(0,0,0,1)).xyz; float k = COLOR.r*COLOR.r;
 	float up = VERTEX.y*length(MODEL_MATRIX[1].xyz); vec2 dw = downwind(), sw = swing(o.x*0.9+o.z*1.3+VERTEX.y*0.35+atan(VERTEX.x,VERTEX.z+0.0001)*step(0.05,k),1.55);
 	vec2 bw = trunk_bend(o,up)+blow(o.xz)*k*min(up,14.0)*(dw*(0.008+0.010*sw.x)+vec2(-dw.y,dw.x)*0.008*sw.y); vec3 w = vec3(bw.x,0.0,bw.y);
 	if(VERTEX.y<0.75&&COLOR.r<0.12&&abs(NORMAL.y)<0.7){ float rr = length(VERTEX.xz); if(rr<0.75){ float fl = smoothstep(0.75,0.0,VERTEX.y); fl *= fl; float an = atan(VERTEX.x,VERTEX.z), id0 = hash(floor(o.xz*7.0))*6.28; float lobe = 0.5+0.28*sin(an*3.0+id0)+0.22*sin(an*5.0-id0*1.7); VERTEX.xz *= 1.0+fl*(0.18+1.05*lobe*lobe); } }
-	hgt = VERTEX.y; float far_ = distance(o.xz,eye_at.xz)+(fract(sin(dot(floor(o.xz*5.0),vec2(127.1,311.7)))*43758.5453)-0.5)*7.0;  occ = shelter(o,VERTEX.y*length(MODEL_MATRIX[1].xyz)); id = hash(floor(o.xz*7.0)); wn = mat3(MODEL_MATRIX)*NORMAL;
+	hgt = VERTEX.y; float far_ = distance(o.xz,eye_at.xz)+(fract(sin(dot(floor(o.xz*5.0),vec2(127.1,311.7)))*43758.5453)-0.5)*7.0;  occ = shelter(o,VERTEX.y*length(MODEL_MATRIX[1].xyz)); { vec3 w0 = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; sunny = sun_through(w0,up,-(VIEW_MATRIX*vec4(w0,1.0)).z); } id = hash(floor(o.xz*7.0)); wn = mat3(MODEL_MATRIX)*NORMAL;
 	VERTEX += (inverse(mat3(MODEL_MATRIX))*w) - NORMAL*slim*max(0.0,1.0-COLOR.r/0.3) + NORMAL*0.20*smoothstep(0.10,0.55,COLOR.r)*distance(o,eye_at)/(0.87*VIEWPORT_SIZE.y)/length(MODEL_MATRIX[1].xyz);      // far branches never thinner than about a pixel
 	 if((span.x>0.0&&far_<span.x)||far_>=span.y) VERTEX = vec3(0.0);
 }

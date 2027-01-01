@@ -1,4 +1,5 @@
 extends Node3D
+const Kit := preload("res://scripts/deer_kit.gd")
 ## Trail cameras. A photo only exists if a deer's trail actually ran through the picture.
 const REACH := 11.5; const HALF := 0.46; const MOST := 4         # how many you own. They come with you: one left on the other property is one you do not have here
 var g; var nodes: Array = []; var last := {}; var tick := 0.0
@@ -123,9 +124,9 @@ static func clock(m: int) -> String:
 
 ## Set the scene up again and take the picture
 func develop(c: Dictionary, ph: Dictionary) -> ImageTexture:
-	var m := int(ph.min); var night := m < 390 or m > 17 * 60 + 25; var b := BuckBody.new(); g.add_child(b); var w := who(ph.who)
+	var m := int(ph.min); var night := m < 390 or m > 17 * 60 + 25; var b := Kit.new_body(); g.add_child(b); var w := who(ph.who)
 	b.rng.seed = m; b.setup(g.land, w, g.season.rut(), g.season.day); b.phase = fmod(m * 0.137, 1.0)
-	for i in 50: b.pose(0.03, Vector3(ph.x, g.land.height(ph.x, ph.z), ph.z), ph.yaw, 1.0 if ph.head == "walk" else 6.0 if ph.head == "trail" else 0.0, ph.head, 0.5 * sin(m) if ph.head == "up" else 0.0, 0, false, 0)
+	for i in 50: b.pose(0.03, Vector3(ph.x, g.land.height(ph.x, ph.z), ph.z), ph.yaw, 1.0 if ph.head == "walk" else 6.0 if ph.head == "trail" else 0.0, ph.head, 0.5 * sin(m) if ph.head in ["up", "peer"] else 0.0, 0, false, 0)
 	var hz: float = g.scenery.haze; g.scenery.haze = 0.8; g.scenery.time_of_day(1.25 if night else (0.35 if m > 900 else clampf(1.0 - (m - 365) / 105.0, 0.1, 0.9)), m < 720); flash.visible = night
 	eye.global_transform = eye_of(c); g.scenery.follow(eye.global_position, true); flash.global_transform = eye.global_transform.translated_local(Vector3(0, 0.05, -0.12)); view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in 4: await get_tree().process_frame

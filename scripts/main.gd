@@ -1,11 +1,12 @@
 extends Node3D
+const Kit := preload("res://scripts/deer_kit.gd")
 ## One evening on the farm.
-const VERSION := "1.6"
+const VERSION := "1.7"
 const SIT := 1080.0             # the last hour and three quarters of light takes this many seconds, and the first does too: just under six times real speed
 const EYE := 6.62
 var land: Land; var air: Air
 var herd: Array[Buck] = []; var buck: Buck; var hurt: Buck = null      # everyone out tonight, the main buck, and one you've hit
-var body: BuckBody:
+var body: Node3D:
 	get: return buck.body if buck else null
 var season := preload("res://scripts/season.gd").new(); var trail := preload("res://scripts/trail.gd").new(); var lamp := SpotLight3D.new(); var cams := preload("res://scripts/cams.gd").new(); var sign_ := preload("res://scripts/sign.gd").new()
 var mode := "stand"; var packed := false; var rig_t := 0.0; var _sag := 0.0; var _pull_ := 0.0; var pieces := {}; var haul := 0.0; var _haul_t := 0.0; var _clink := 0.0; var _snag := 0.0
@@ -27,7 +28,7 @@ var flying: Array = []; var stuck: Array = []; var shots: Array = []; var pendin
 var puffs: Array = []; var puff_cd := 0.0; var noise_cd := 0.0; var call_cd := 0.0
 var hint := ""; var hint_t := 0.0; var end_t := -1.0; var bird_t := 6.0; var end_text := ""
 var rng := RandomNumberGenerator.new(); var wob := FastNoiseLite.new()
-var cfg := {"sens": 1.0, "vol": 0.9, "quality": 1, "leaves": 0, "view": 60.0, "start": 0, "clothes": 1, "updates": 1, "place": 0, "when": 0, "hour": 1, "stand": 0, "go": -1, "ease_v": "", "go_am": 330, "tags_now": 1, "testing": -1, "bright": 1.0, "invert": 0, "smooth": 1, "ease": 0, "slot": 1, "fast_now": 0, "binds": {}}
+var cfg := {"sens": 1.0, "vol": 0.9, "quality": 1, "leaves": 0, "view": 60.0, "start": 0, "clothes": 1, "updates": 1, "place": 0, "when": 0, "hour": 1, "stand": 0, "go": -1, "ease_v": "", "go_am": 330, "tags_now": 1, "testing": -1, "glare": 1.0, "invert": 0, "smooth": 1, "ease": 0, "slot": 1, "fast_now": 0, "binds": {}}
 const PLACES := ["farm", "pocomoke"]; const PLACE_NAMES := ["The farm", "Pocomoke woods"]
 var chart := preload("res://scripts/chart.gd").new(); var view_edge := ColorRect.new()
 const LIGHT := 365.0            # 6:05 AM, light enough to shoot
@@ -36,7 +37,7 @@ var am := false; var lit := 0.0       # before noon, and how many seconds into t
 var go_at := 930.0; var day_temp := 40.0; var _rose := false; var _early := false
 var updater: Node = preload("res://scripts/updater.gd").new()
 var speed := 1; var skip := false      # testing only: T cycles the speed, Y runs ahead until he is close
-var logf: FileAccess; var fur: ShaderMaterial; var test := {}
+var logf: FileAccess; var test := {}
 const K := preload("res://scripts/keys.gd"); var pages = preload("res://scripts/pages.gd").new()
 
 func _ready() -> void:
@@ -72,7 +73,7 @@ func _ready() -> void:
 	if not test.is_empty() and c.load("user://settings.cfg") == OK and test.has("cfg"):
 		for k in cfg: cfg[k] = c.get_value("s", k, cfg[k])
 	add_child(ears); add_child(scenery); scenery.build(land, false)
-	fur = ShaderMaterial.new(); fur.shader = load("res://shaders/hide.gdshader"); BuckBody.in_woods(land, fur)
+	Kit.Body.in_woods(land)
 	add_child(cam); cam.near = 0.04; cam.far = 900; cam.current = true; cam.add_child(rig); rig.add_child(bow); ears.cam = cam; ears.land = land
 	rig.add_child(gear); gear.setup(self)
 	add_child(ui)
@@ -117,7 +118,7 @@ func travel(id: String) -> void:
 	herd.clear(); buck = null
 	for n in squirrels: n.queue_free()
 	squirrels.clear(); trail.clear(); _drop_climber()
-	land = Land.new(id); scenery.build(land, false); scenery.quality(int(cfg.quality), get_viewport()); trail.land = land; ears.land = land; BuckBody.in_woods(land, fur); season.use(id); perch = _built_stand(); _mount_hook(); cams.last.clear(); _open_season()
+	land = Land.new(id); scenery.build(land, false); scenery.quality(int(cfg.quality), get_viewport()); trail.land = land; ears.land = land; Kit.Body.in_woods(land); season.use(id); perch = _built_stand(); _mount_hook(); cams.last.clear(); _open_season()
 
 ## a new season starts with every camera still in your pack
 ## The save you played last, or the first there is, or none yet
@@ -289,7 +290,7 @@ func _any_lady() -> Dictionary:
 	var out: Array = herd.map(func(d): return d.kin.get("id", "")); var l: Array = season.ladies.filter(func(q): return not q.id in out); return l[rng.randi() % l.size()] if not l.is_empty() else season._lady(2)
 func _add_deer(e, opt: Dictionary, _size := 0.0) -> void:
 	var k: Dictionary = opt.get("kin", {}); if k.is_empty(): k = opt.info if opt.get("info") != null else (season._lady(3) if opt.get("doe", false) else season._buck(3))
-	season.looks(k); var b := BuckBody.new(); add_child(b); b.setup(land, {"look": k.look, "age": int(k.get("age", 0)), "doe": opt.get("doe", false) and not opt.get("button", false), "young": opt.get("young", false), "button": opt.get("button", false)}, season.rut(), season.day); opt["kin"] = k
+	season.looks(k); var b := Kit.new_body(); add_child(b); b.setup(land, {"look": k.look, "age": int(k.get("age", 0)), "doe": opt.get("doe", false) and not opt.get("button", false), "young": opt.get("young", false), "button": opt.get("button", false)}, season.rut(), season.day); opt["kin"] = k
 	var d := Buck.new()
 	d.hunter = _eye
 	d.log_cb = note
@@ -498,7 +499,7 @@ var _mert_was := 0
 func _call(snd: String, kind: String, db: float) -> void:
 	if call_cd > 0: return
 	_speed(1); call_cd = 1.4
-	if snd == "mert":                     # recorded for this game, never the same one twice running
+	if snd == "mert":                     # Jeremy's own voice, never the same one twice running
 		_mert_was = (_mert_was + rng.randi_range(1, 5)) % 6; ears.mine("mert%d" % _mert_was, -5.0, rng.randf_range(0.98, 1.03))
 	else: ears.mine(snd, -7.0, rng.randf_range(0.96, 1.05))
 	make_noise(db, kind)
@@ -859,7 +860,7 @@ func _arrows(dt: float) -> void:
 			if not a.has("sign"):
 				for d in herd:
 					if d.dead > 0.5: continue
-					var c := d.body.strike(a.p, q)
+					var c: Dictionary = d.body.strike(a.p, q)
 					if not c.is_empty() and (s.is_empty() or a.p.distance_to(c.pos) < a.p.distance_to(s.pos)): s = c; who = d
 			# brush: any twig can turn an arrow, and a stout one can ruin the shot
 			if s.is_empty(): r[1] = _through_brush(a, q, r[1])
@@ -991,8 +992,8 @@ func _pick(v: Node, name_: String, key: String, opts: Array, f: Callable) -> voi
 	for s in opts: o.add_item(s)
 	for i in opts.size(): pop.set_item_as_radio_checkable(i, false)
 	o.selected = int(cfg[key]); o.item_selected.connect(func(i): cfg[key] = i; _save(); f.call()); h.add_child(o)
-## Your own brightness, on top of the time of day
-func _eyes() -> void: scenery.bright = cfg.bright; if not playing and not paused: _backdrop()
+## Brightness on top of the time of day, only while the testing tools are on: turned up, it would let you see in the dark
+func _eyes() -> void: scenery.bright = float(cfg.glare) if int(cfg.testing) == 1 else 1.0; if not playing and not paused: _backdrop()
 ## Behind the menus the light is what it will be when you go out, or near enough to see by
 func _backdrop() -> void: var m := float(cfg.go); scenery.time_of_day(minf(dusk_at(m), 0.95), m < 720.0, clampf((m - FULL) / (LOWER - FULL), 0.0, 1.0))
 func _save() -> void:
@@ -1250,7 +1251,7 @@ func _bot() -> void:
 	if test.has("key") and not _bt.get("k", false) and t > 1.0: _bt.k = true; _key(KEY_Y if test.key == "Y" else KEY_T); if test.key == "8": _key(KEY_T); _key(KEY_T)
 	if playing and not over and end_t < 0:
 		for d2 in herd: if not d2.doe and d2.state < Buck.FLEE and d2.state != Buck.BED and (buck.state >= Buck.FLEE or d2.to_hunter() < buck.to_hunter()): buck = d2
-		var d := body.heart() - _eye(); var fl := Vector2(d.x, d.z).length(); var yd := fl / Land.YD
+		var d: Vector3 = body.heart() - _eye(); var fl := Vector2(d.x, d.z).length(); var yd := fl / Land.YD
 		var want := yd < float(test.get("max", 38)) and land.cover(_eye(), body.heart()) < 0.5 and land.twigs(_eye(), body.heart()) < 0.25 and buck.state < Buck.FLEE and arrows_left > 0
 		var near := yd < 65 and buck.state < Buck.FLEE and arrows_left > 0
 		var ty := atan2(-d.x, -d.z)
@@ -1696,7 +1697,7 @@ func _shot_table() -> void:
 				b.pos = Vector3(yd * Land.YD, 0, 0); b.pos.y = land.height(b.pos.x, 0); b.yaw = 0; b.speed = 0; b.want_speed = 0; b.timer = 99
 				b.state = {"relaxed": Buck.FEED, "curious": Buck.CURIOUS, "alert": Buck.ALERT}[md]; b.moving = false; b._browse = true; b.goal = Vector2(b.pos.x, 0) + Vector2(50, 0); b.alarm = 0.05 if md != "alert" else 0.4
 				for q in 60: b.timer = 99; b.step(0.02, 0)
-				var aim := body.heart() + Vector3(0, 0.04, 0); var eye := _eye(); var to := aim - eye; var pin := 0.0
+				var aim: Vector3 = body.heart() + Vector3(0, 0.04, 0); var eye := _eye(); var to: Vector3 = aim - eye; var pin := 0.0
 				var dist := Vector2(to.x, to.z).length(); var e := atan2(to.y, dist)
 				# choose launch so the arrow meets the aim point (a perfect shooter with a perfect range)
 				var lo := e - 0.02; var hi := e + 0.06; var v := Vector2(to.x, to.z).normalized()
@@ -1726,7 +1727,7 @@ func _shots() -> void:
 	new_hunt(int(test.get("seed", 1002))); _clear(); playing = true; paused = true; hud.fade = 0
 	var place := func(x: float, z: float, y: float, st: int, h: String): buck.pos = Vector3(x, land.height(x, z), z); buck.yaw = y; for i in 90: body.pose(0.03, buck.pos, y, 1.0 if st == 1 else 0.0, h, 0.0, 0, false, 0)
 	var look := func(yw: float, p: float, f: float, k: float): yaw = yw; pit = p; cam.position = _eye(); cam.rotation = Vector3(p, yw, 0); cam.fov = f; t = k * SIT; light = scenery.time_of_day(k)
-	var at := func(f: float, k: float): var d := body.heart() - _eye(); look.call(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()), f, k)
+	var at := func(f: float, k: float): var d: Vector3 = body.heart() - _eye(); look.call(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()), f, k)
 	if only == "halo":
 		bow.visible = false; hud.visible = false
 		for q in [["near", -18.0, -14.0, 0.2], ["far", -42.0, 10.0, 0.3], ["late", -20.0, 12.0, 0.62], ["fieldd", 32.0, -8.0, 0.5]]:
@@ -1762,7 +1763,7 @@ func _shots() -> void:
 		if test.has("fast"): scenery.env.volumetric_fog_enabled = false; scenery.env.ssr_enabled = false; scenery.env.ssao_enabled = false; scenery.env.glow_enabled = false; get_viewport().msaa_3d = 0
 		bow.visible = false; hud.visible = false; gear.has_bow = false; gear.draw_models(); scenery.cover = float(test.get("cover", "0.3")); scenery.haze = float(test.get("haze", "0.8")); am = test.has("am")
 		for q: String in (test.get("v", "") as String).split("/"):
-			var nm := q.get_slice(":", 0); var a := q.get_slice(":", 1).split(","); mode = "stand" if a.size() > 5 else "ground"; feet = Vector2(float(a[0]), float(a[1])); look.call(float(a[2]), float(a[3]), float(test.get("fov", "60")), float(a[4])); light = scenery.time_of_day(float(a[4]), am); lamp.visible = test.has("lamp"); (view_edge.material as ShaderMaterial).set_shader_parameter("dark", scenery.dim)
+			var nm := q.get_slice(":", 0); var a := q.get_slice(":", 1).split(","); mode = "stand" if a.size() > 5 else "ground"; feet = Vector2(float(a[0]), float(a[1])); look.call(float(a[2]), float(a[3]), float(test.get("fov", "60")), float(a[4])); light = scenery.time_of_day(float(a[4]), am, float(test.get("across", "-1"))); lamp.visible = test.has("lamp"); (view_edge.material as ShaderMaterial).set_shader_parameter("dark", scenery.dim)
 			var pre := nm.get_slice("_", 0); gear.has_bow = pre in ["b", "d", "k"]; gear.tool = ""; gear.use = 0.0; bow.visible = false; hud.visible = false; chart.visible = false
 			for q2 in gear.shown: gear.shown[q2] = 0.0
 			if pre == "r":                 # arrows stuck in the ground 10, 20 and 35 yards out, seen by headlamp
@@ -1773,7 +1774,7 @@ func _shots() -> void:
 			if pre == "w": RenderingServer.render_loop_enabled = false      # pictures only: nothing is drawn until the deer stands ready
 			if pre == "w":                 # one deer in the woods: w_<seed>_<age>_<b buck, d doe, f fawn, t button>_<head>, dist metres off, turned by the last number
 				for d9 in herd: d9.body.queue_free()
-				herd.clear(); var wq := nm.split("_"); var wr := RandomNumberGenerator.new(); wr.seed = int(wq[1]); var wl: Dictionary = season.Kin.born(wr, wq[3] in ["d", "f"]); var wb := BuckBody.new(); add_child(wb); var wd := {"look": wl, "age": int(wq[2]), "doe": wq[3] in ["d", "f"], "young": wq[3] in ["f", "t"], "button": wq[3] == "t"}; wb.setup(land, wd, 0.85, 9)
+				herd.clear(); var wq := nm.split("_"); var wr := RandomNumberGenerator.new(); wr.seed = int(wq[1]); var wl: Dictionary = season.Kin.born(wr, wq[3] in ["d", "f"]); var wb := Kit.new_body(); add_child(wb); var wd := {"look": wl, "age": int(wq[2]), "doe": wq[3] in ["d", "f"], "young": wq[3] in ["f", "t"], "button": wq[3] == "t"}; wb.setup(land, wd, 0.85, 9)
 				var wp := feet + Vector2(-sin(yaw), -cos(yaw)) * float(test.get("dist", "5")); var wy := yaw + float(a[5]); for i9 in 80: wb.pose(0.05, Vector3(wp.x, land.height(wp.x, wp.y), wp.y), wy, 0.9 if wq[4] == "walk" else 0.0, wq[4], 0.35 * sin(float(wq[1])), 0.0, false, 0.0)
 				wb.dress(true); var wc := Vector3(wp.x, land.height(wp.x, wp.y) + 0.78 * wb.sc, wp.y); mode = "ground"; cam.fov = float(test.get("fov", "26")); cam.position = Vector3(feet.x, land.height(feet.x, feet.y) + 1.15, feet.y); cam.look_at(wc); scenery.follow(cam.position, true); print("%s: %s. %s" % [nm, "" if not wl.has("horn") or wd.young else season.Horns.name_of(season.Kin.rack(wl, wd.age)), season.Kin.tell(wl, wd.age if not wd.young else -1)])
 				RenderingServer.render_loop_enabled = true; for i9 in int(test.get("frames", "2")): await get_tree().process_frame

@@ -30,6 +30,10 @@ varying vec3 wp; varying float occ;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float hgt(ivec2 i){ int m = textureSize(height,0).x-1; i = abs(i); i = m-abs(m-i); return texelFetch(height,i,0).r; }
+varying float sunny;
+#define LOOSE 1.0
+#define GLINT 0.0035
+#include "res://shaders/sun.gdshaderinc"
 void vertex(){
 	vec3 w = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; ivec2 i = ivec2(round((w.xz+0.5*land_size)/cell));
 	float h = hgt(i); VERTEX.y = h; NORMAL = normalize(vec3(hgt(i-ivec2(1,0))-hgt(i+ivec2(1,0)), 2.0*cell, hgt(i-ivec2(0,1))-hgt(i+ivec2(0,1))));
@@ -67,7 +71,7 @@ void fragment(){
 	C = mix(C, Sx.rgb*vec3(1.12,1.07,1.0)*mix(0.95,1.35,big)*mix(0.85,1.08,mid), sm); NN = mix(NN,Sn,sm); hh = mix(hh,Sx.a,sm);
 	float md = smoothstep(0.20,0.75,z.b+(vn(wp.xz*0.7+31.0)-0.5)*0.45); vec4 Mx = texture(mud,wp.xz/2.7); vec4 Mn = texture(mud_n,wp.xz/2.7); float mm = hb(hh,Mx.a,md*0.95); vec3 mc = mix(vec3(dot(Mx.rgb,vec3(0.33))),Mx.rgb,0.55)*vec3(0.78,0.68,0.58);
 	C = mix(C,mc,mm); NN = mix(NN,Mn,mm); float damp = max(wet, max(mm*0.75, smoothstep(-0.02,0.05,pool)));
-	ALBEDO = C*mix(1.0,0.50,damp); vec2 nxy = NN.xy; NORMAL_MAP = vec3(nxy, 1.0); NORMAL_MAP_DEPTH = mix(mix(0.45,0.95,max(k,ps)),0.8,edge)*mix(1.0,0.55,farw);
+	sunny = sun_through(wp,0.0,-VERTEX.z); ALBEDO = C*mix(1.0,0.50,damp)*mix(1.0,1.65,night); vec2 nxy = NN.xy; NORMAL_MAP = vec3(nxy, 1.0); NORMAL_MAP_DEPTH = mix(mix(0.45,0.95,max(k,ps)),0.8,edge)*mix(1.0,0.55,farw);
 	ROUGHNESS = mix(clamp(NN.b*1.08,0.72,1.0),0.58,damp); SPECULAR = mix(0.14,0.22,damp)*mix(0.35,1.0,occ);
 	AO = occ*mix(1.0, smoothstep(0.02,0.40,hh), 0.45*(1.0-edge)); AO_LIGHT_AFFECT = 0.30;
 }
