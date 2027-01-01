@@ -52,7 +52,7 @@ void fragment(){
 		ALBEDO = c; AO = occ*ao*0.8; ROUGHNESS = 0.48; SPECULAR = 0.4; tuft.x = 0.02*ao; EMISSION = sky_fill(c,up_.y)*ao;
 	} else if(kind==1){
 		// dark, wet, and always holding a spark of sky. x runs along the lids, z looks out of the eye
-		vec3 l = normalize(rest); float a = acos(clamp(l.z,-1.0,1.0)); vec2 q = l.xy*a/max(length(l.xy),1e-4); float r = length(q), th = atan(q.y,q.x), fib = vnoise(vec3(cos(th)*9.0,sin(th)*9.0,r*7.0))*0.6+vnoise(vec3(cos(th)*23.0,sin(th)*23.0,r*3.0))*0.4;
+		vec3 l = normalize(rest); float a = acos(clamp(l.z,-1.0,1.0)); vec2 q = l.xy*a/max(length(l.xy),1e-4); float r = length(q), th = atan(q.y,abs(q.x)<1e-5?1e-5:q.x), fib = vnoise(vec3(cos(th)*9.0,sin(th)*9.0,r*7.0))*0.6+vnoise(vec3(cos(th)*23.0,sin(th)*23.0,r*3.0))*0.4;
 		float pup = ss(1.18,0.86,pow(abs(q.x)/0.56,2.6)+pow(abs(q.y)/0.32,2.6)); vec3 iris = mix(mix(vec3(0.014,0.007,0.004),vec3(0.050,0.024,0.011),fib*ss(0.95,0.45,r)),vec3(0.006,0.006,0.010),pup);
 		vec3 c = mix(iris,mix(vec3(0.030,0.020,0.017),vec3(0.085,0.066,0.056),ss(1.02,1.5,r)),ss(0.90,1.02,r)); c *= (1.0-0.75*ss(0.80,0.92,r)*ss(1.06,0.94,r))*sun_; float in_ = mix(0.12,1.0,ss(0.72,0.30,q.y+0.16*q.x*q.x)*ss(-0.80,-0.46,q.y));
 		vec3 m = (INV_VIEW_MATRIX*vec4(reflect(-VIEW,NORMAL),0.0)).xyz; float f = 0.030+0.55*pow(1.0-max(dot(NORMAL,VIEW),0.0),4.2), sky = ss(-0.25,0.7,m.y), spark = ss(0.955,0.985,dot(reflect(-VIEW,NORMAL),normalize(vec3(0.22,0.52,0.83))));

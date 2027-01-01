@@ -17,5 +17,5 @@ void fragment(){
 	vec3 base = mix(vec3(0.105,0.058,0.028),vec3(0.315,0.205,0.115),ss(0.25,0.85,g*0.6+f*0.7)), c = mix(base,vec3(0.47,0.385,0.27),ss(0.18,0.86,tip+0.16*(f-0.5)));
 	c = mix(c,c*mix(0.62,1.0,ss(0.02,0.38,bead)),rough*mid); c *= mix(1.0,0.80,rough); c *= mix(0.36,1.0,pow(mark.r,1.4))*(0.86+0.28*mix(0.5,grain,fine)); c = mix(c,vec3(0.50,0.43,0.32)*(0.8+0.3*grain),mark.a); c *= sun_*vec3(0.88,0.85,0.78);
 	ALBEDO = c; ROUGHNESS = mix(0.66,0.38,tip); SPECULAR = 0.32; AO = occ*mark.r; AO_LIGHT_AFFECT = 0.25; EMISSION = sky_fill(c,(INV_VIEW_MATRIX*vec4(NORMAL,0.0)).y)*mark.r; }
-void light(){ float a = ATTENUATION*(LIGHT_IS_DIRECTIONAL ? sunny : 1.0), nl = max(dot(NORMAL,LIGHT),0.0); vec3 sun = LIGHT_COLOR*a/PI, h = normalize(VIEW+LIGHT); float nh = max(dot(NORMAL,h),0.0), nv = max(dot(NORMAL,VIEW),0.02), r = max(ROUGHNESS*ROUGHNESS,0.002), r2 = r*r, q = nh*nh*(r2-1.0)+1.0, fr = pow(1.0-clamp(dot(LIGHT,h),0.0,1.0),5.0);
-	DIFFUSE_LIGHT += sun*nl; SPECULAR_LIGHT += sun*nl*SPECULAR_AMOUNT*(r2/(q*q))*(0.5/mix(2.0*nl*nv,nl+nv,r))*(1.0+20.0*fr)*0.035; }
+void light(){ float a = ATTENUATION*(LIGHT_IS_DIRECTIONAL ? sunny : 1.0), nl = max(dot(NORMAL,LIGHT),0.0); vec3 sun = LIGHT_COLOR*a/PI, h = normalize(VIEW+LIGHT); float nh = clamp(dot(NORMAL,h),0.0,1.0), nv = max(dot(NORMAL,VIEW),0.02), r = max(ROUGHNESS*ROUGHNESS,0.002), r2 = r*r, q = nh*nh*(r2-1.0)+1.0, fr = pow(1.0-clamp(dot(LIGHT,h),0.0,1.0),5.0);
+	DIFFUSE_LIGHT += sun*nl; SPECULAR_LIGHT += glint(sun*nl*SPECULAR_AMOUNT*(r2/(q*q))*(0.5/mix(2.0*nl*nv,nl+nv,r))*(1.0+20.0*fr)*0.035,1.1); }

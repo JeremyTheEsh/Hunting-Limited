@@ -2,7 +2,7 @@
 
 The full Godot project for Hunting Limited: scripts, shaders, models, textures and sounds.
 
-This is the source for version 1.7.1. To just play the game, go to the [main page](https://github.com/JeremyTheEsh/Hunting-Limited).
+This is the source for version 1.7.2. To just play the game, go to the [main page](https://github.com/JeremyTheEsh/Hunting-Limited).
 
 ## Open it
 

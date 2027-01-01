@@ -11,7 +11,7 @@ void light(){
 		d += (pow(clamp(dot(-L,VIEW),0.0,1.0),5.0)*1.1+0.10)*pow(1.0-clamp(dot(N,VIEW),0.0,1.0),2.2)*ss(0.25,1.0,s)*0.55*clamp(nl+0.75,0.0,1.0);
 		DIFFUSE_LIGHT += sun*d; SPECULAR_LIGHT += sun*edge*0.007*pow(max(0.0,sl*sv-tl*tv),34.0);
 	} else {
-		nl = max(nl,0.0); vec3 h = normalize(VIEW+L); float nh = max(dot(N,h),0.0), nv = max(dot(N,VIEW),0.02), r = max(ROUGHNESS*ROUGHNESS,0.002), r2 = r*r, q = nh*nh*(r2-1.0)+1.0, fr = pow(1.0-clamp(dot(L,h),0.0,1.0),5.0);
-		DIFFUSE_LIGHT += sun/PI*nl; SPECULAR_LIGHT += sun/PI*nl*SPECULAR_AMOUNT*(r2/(q*q))*(0.5/mix(2.0*nl*nv,nl+nv,r))*(1.0+20.0*fr)*tuft.x;
+		nl = max(nl,0.0); vec3 h = normalize(VIEW+L); float nh = clamp(dot(N,h),0.0,1.0), nv = max(dot(N,VIEW),0.02), r = max(ROUGHNESS*ROUGHNESS,0.002), r2 = r*r, q = nh*nh*(r2-1.0)+1.0, fr = pow(1.0-clamp(dot(L,h),0.0,1.0),5.0);
+		DIFFUSE_LIGHT += sun/PI*nl; SPECULAR_LIGHT += glint(sun/PI*nl*SPECULAR_AMOUNT*(r2/(q*q))*(0.5/mix(2.0*nl*nv,nl+nv,r))*(1.0+20.0*fr)*tuft.x,1.1);
 	}
 }

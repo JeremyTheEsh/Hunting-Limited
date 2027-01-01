@@ -10,6 +10,9 @@ uniform float sun_ = 0.62;      // the game has a fierce sun and everything in i
 varying float occ;      // how much of the sky a spot can see
 varying float sunny;    // and how much of the sun gets through the trees to it
 
+// A glint may sparkle, but no dot of the picture may outshine the rest of it: one dot of sun on a wet eye, a hundred times too bright for a single
+// frame, set off the game's glow and his whole face flashed white. The first test throws out a sum that went wrong altogether
+vec3 glint(vec3 s, float most){ float m = max(s.r,max(s.g,s.b)); return !(m<1e9) ? vec3(0.0) : s*min(1.0,most/max(m,1e-6)); }
 float ss(float a, float b, float x){ float t = clamp((x-a)/(b-a),0.0,1.0); return t*t*(3.0-2.0*t); }      // works with a and b either way round
 // the floor of thick woods is far darker than the sky above it. up: metres off the ground
 float shelter(vec3 w, float up){ vec2 u = abs(w.xz/land_size+0.5); vec2 c = textureLod(canopy, 1.0-abs(1.0-u), 0.0).rg; return (1.0-0.55*c.r*ss(19.0,2.0,up))*(1.0-0.45*c.g*ss(3.6,0.2,up)); }

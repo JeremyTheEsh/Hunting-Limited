@@ -1,7 +1,7 @@
 extends Node3D
 const Kit := preload("res://scripts/deer_kit.gd")
 ## One evening on the farm.
-const VERSION := "1.7.1"
+const VERSION := "1.7.2"
 const SIT := 1080.0             # the last hour and three quarters of light takes this many seconds, and the first does too: just under six times real speed
 const EYE := 6.62
 var land: Land; var air: Air
