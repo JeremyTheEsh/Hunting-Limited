@@ -75,8 +75,9 @@ void vertex(){
 	if(size<0.001) VERTEX = vec3(0.0,0.0,1.0);
 }
 void fragment(){
-	vec4 c = texture(tex,UV);
-	if(kind==0){ if(c.a<0.42) discard; ALBEDO = c.rgb*mix(vec3(dot(col,vec3(0.33))),col,0.9)*mix(vec3(1.0),vec3(0.96,1.02,0.93),0.9)*mix(1.0,0.5,wet); ROUGHNESS = mix(0.72,0.4,wet); SPECULAR = 0.28; BACKLIGHT = c.rgb*0.10; }
-	else { ALBEDO = col*(c.rgb*1.9)*mix(1.0,0.6,wet); ROUGHNESS = 0.92; SPECULAR = 0.06; BACKLIGHT = col*thru; }
-	AO = occ*mix(1.0,kind==0?0.58:0.75,night); AO_LIGHT_AFFECT = 0.25*(1.0-night); if(!FRONT_FACING) NORMAL = -NORMAL;
+	// along the edge of a thin blade whatever is handed over overshoots (see deer/light.gdshaderinc), and one dot of it shone out for a single frame
+	vec4 c = texture(tex,UV); vec3 hue = clamp(col,0.0,1.25);
+	if(kind==0){ if(c.a<0.42) discard; ALBEDO = c.rgb*mix(vec3(dot(hue,vec3(0.33))),hue,0.9)*mix(vec3(1.0),vec3(0.96,1.02,0.93),0.9)*mix(1.0,0.5,wet); ROUGHNESS = mix(0.72,0.4,wet); SPECULAR = 0.28; BACKLIGHT = c.rgb*0.10; }
+	else { ALBEDO = hue*(c.rgb*1.9)*mix(1.0,0.6,wet); ROUGHNESS = 0.92; SPECULAR = 0.06; BACKLIGHT = hue*clamp(thru,0.0,1.0); }
+	AO = clamp(occ,0.0,1.0)*mix(1.0,kind==0?0.58:0.75,night); AO_LIGHT_AFFECT = 0.25*(1.0-night); if(!FRONT_FACING) NORMAL = -NORMAL;
 }

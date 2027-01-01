@@ -1,7 +1,7 @@
 extends Node3D
 const Kit := preload("res://scripts/deer_kit.gd")
 ## One evening on the farm.
-const VERSION := "1.7.2"
+const VERSION := "1.7.3"
 const SIT := 1080.0             # the last hour and three quarters of light takes this many seconds, and the first does too: just under six times real speed
 const EYE := 6.62
 var land: Land; var air: Air
@@ -114,8 +114,7 @@ func _ready() -> void:
 ## Go to the other property. The old one is put away first.
 func travel(id: String) -> void:
 	if land.id == id: return
-	for d in herd: d.body.queue_free()
-	herd.clear(); buck = null
+	_no_deer(); buck = null
 	for n in squirrels: n.queue_free()
 	squirrels.clear(); trail.clear(); _drop_climber()
 	land = Land.new(id); scenery.build(land, false); scenery.quality(int(cfg.quality), get_viewport()); trail.land = land; ears.land = land; Kit.Body.in_woods(land); season.use(id); perch = _built_stand(); _mount_hook(); cams.last.clear(); _open_season()
@@ -157,6 +156,14 @@ func note(s: String) -> void:
 
 func tell(s: String, secs := 3.5) -> void: hint = s; hint_t = secs
 
+## Puts the deer away. A chasing pair hold on to each other, and so do a fawn and the doe she follows once one has set the other running: if they don't
+## let go first, none of them is ever cleared from memory, nor the land they stood on
+func _no_deer() -> void:
+	_part(); for d in herd: d.body.queue_free()
+	herd.clear()
+func _part() -> void: for d in herd: d.mate = null; d.lead = null; d.nudged.clear()
+func _exit_tree() -> void: _part()
+
 # ------------------------------------------------------------------ a new evening
 func new_hunt(sd := -1) -> void:
 	if sd >= 0: rng.seed = sd
@@ -166,8 +173,7 @@ func new_hunt(sd := -1) -> void:
 	flying.clear(); stuck.clear(); shots.clear()
 	for p in puffs: p.n.queue_free()
 	puffs.clear()
-	for d in herd: d.body.queue_free()
-	herd.clear(); hurt = null; cross = {}; trail.clear(); prints.clear()
+	_no_deer(); hurt = null; cross = {}; trail.clear(); prints.clear()
 	if season.bucks.is_empty(): season.fresh()
 	if test.has("rutday"): season.day = int(test.rutday)
 	go_at = float(cfg.go) if test.is_empty() or test.has("cfg-go") else ([305.0, 335.0, 350.0, 365.0, 402.0][int(cfg.hour)] if int(cfg.when) == 1 else LOWER)
@@ -1129,8 +1135,13 @@ func _look_photos(c: Dictionary, at_: int, home := false) -> void:
 			for b in season.bucks: if b.id == p.who and not test.has("shot"): b.seen = int(b.seen) + 1; _last_saw(b, int(p.day), int(p.min), str(c.get("name", "a camera")))
 		var k := "%s%s%s%s" % [p.day, p.min, p.who, p.x]; var h := _row(v)
 		if not home: _btn(h, "Newer", func(): _look_photos(c, maxi(at_ - 1, 0), home)); _btn(h, "Older", func(): _look_photos(c, mini(at_ + 1, ph.size() - 1), home))
-		if not _shown.has(k): _shown[k] = await cams.develop(c, p); if home: scenery.time_of_day(0.30)
-		if is_instance_valid(r): r.texture = _shown[k]
+		for i in 30: if cams.busy and not _shown.has(k): await get_tree().process_frame      # the picture before this one isn't taken yet
+		if not is_instance_valid(r): return                                                  # and by now he's leafed on, past this page
+		if not _shown.has(k):
+			var t: ImageTexture = await cams.develop(c, p); if home: scenery.time_of_day(0.30)
+			if not is_instance_valid(r): return              # closed while it was being taken, so the hunt's own light may be in it. Taken again next time
+			_shown[k] = t
+		r.texture = _shown[k]
 	if not is_instance_valid(v): return
 	if home: _btn(v, "Back", pages.photos, true)
 	else:

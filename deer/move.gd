@@ -446,6 +446,9 @@ class Mover:
 		for q in [cx, cv, co, cw, ck, ct]: q.resize(CHANS)
 		T_fh = Gait.table("fore_hoof"); T_fp = Gait.table("fore_past"); T_fk = Gait.table("fore_knee"); T_hh = Gait.table("hind_hoof"); T_hp = Gait.table("hind_past"); T_fht = Gait.table("fore_hoof_t"); T_fpt = Gait.table("fore_past_t"); T_fkt = Gait.table("fore_knee_t"); T_hht = Gait.table("hind_hoof_t"); T_hpt = Gait.table("hind_past_t")
 		neck = Neck.new(self)
+	## When he is gone for good. His neck and his running each hold on to him while he holds on to them, so without this none of the three would ever be
+	## let go: every deer stayed in memory until the game was closed, and then the game crashed as it shut down
+	func let_go() -> void: neck = null; run = null
 	static func rise(a: float, b: float, x: float) -> float: var t := clampf((x - a) / (b - a), 0.0, 1.0); return t * t * t * (t * (6.0 * t - 15.0) + 10.0)      # a step with no jerk at either end
 	func R() -> float: seed = (seed * 16807) % 2147483647; return seed / 2147483647.0
 	func height(x: float, z: float) -> float: return land.height(x * sc, z * sc) / sc if land != null else 0.0

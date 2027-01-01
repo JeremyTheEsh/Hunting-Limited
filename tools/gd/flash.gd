@@ -1,10 +1,10 @@
 extends SceneTree
-## Looks for the white flash. Twice in this game's life a single broken dot on a deer (a sum that came out infinite, or far too bright) met the
+## Looks for the white flash. Three times in this game's life a broken dot on a deer (a sum that came out infinite, or far too bright) has met the
 ## game's glow and lit up his whole face for one frame. This draws him a few hundred times, close up and with the sun behind him and beside him,
 ## and measures the brightest dot in every frame. A sum that goes wrong altogether is turned into a very bright dot first, so it can't hide.
 ##   -- --n=600 frames, --half imitates the rougher sums of a graphics card (done by itself on a computer that has none), --out=<folder> keeps the brightest frame
 ## It has to run in a window. On a real graphics card it is the real thing: that is where the 1.7 flash lived, and no computer without one ever showed it.
-const MOST := 6.0                  # the brightest a dot may be, where plain white paper in the sun is about 1. In 1.7.2 the worst is near 2; in 1.7.1 it was over 100
+const MOST := 6.0                  # the brightest a dot may be, where plain white paper in the sun is about 1. Since 1.7.3 the worst is near 2.5. Before, a real card gave over 20 in two frames out of five, while a computer without one saw nothing wrong in 1.7.2
 class Flat extends Land:
 	func height(_x: float, _z: float) -> float: return 0.0
 var bad := 0

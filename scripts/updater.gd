@@ -6,7 +6,9 @@ const HOME := "https://raw.githubusercontent.com/JeremyTheEsh/Hunting-Limited/ma
 var g                                  # the game
 var from := HOME; var dir := ""        # where updates come from, where the game lives
 var state := "idle"                    # idle, checking, none, offer, loading, failed, done
-var info := {}; var why := ""; var slot: VBoxContainer; var bar: ProgressBar; var line: Label; var ask: HTTPRequest
+var info := {}; var why := ""; var slot: VBoxContainer; var bar: ProgressBar; var line: Label; var ask := {}
+var trust := TLSOptions.client()       # only real, signed pages. The checks use a page of their own
+var clock := 0; var _then := 0         # its own time in ms, in which no frame counts for more than a quarter of a second: see _process()
 var have := {}; var need := 0; var got := 0; var stop := false; var busy := false   # pieces we hold, bytes to fetch, bytes fetched
 
 func setup(game) -> void:
@@ -26,14 +28,51 @@ static func newer(a: String, b: String) -> bool:
 	return false
 
 ## One file from the page. Gives back an empty array if it can't be had.
+## It's read by hand, a bit in every frame, because the engine's own way, HTTPRequest, has a fault in both its forms. With use_threads, a line that goes
+## dead freezes the game for good as soon as you stop it, close the game or run out of time. Without, an answer is lost if the other side hangs up right
+## behind it, and a game that can't hear of a new version can't be repaired by one.
 func _fetch(what: String, most: int, wait: float) -> PackedByteArray:
-	ask = HTTPRequest.new(); ask.timeout = wait; ask.body_size_limit = most; ask.use_threads = true; ask.download_chunk_size = 1 << 18; add_child(ask); var mine := ask
-	if g.test.has("updates-proxy"): mine.set_https_proxy(g.test["updates-proxy"].get_slice(":", 0), int(g.test["updates-proxy"].get_slice(":", 1)))
-	var b := PackedByteArray()
-	if mine.request(from + what) == OK:
-		var a: Array = await mine.request_completed
-		if a[0] == HTTPRequest.RESULT_SUCCESS and a[1] == 200: b = a[3]
-	mine.queue_free(); return b
+	var mine := {"got": 0, "stop": false, "till": clock + int(wait * 1000.0)}; ask = mine; var url := from + what
+	for hop in 9:                    # a page may send us on to another address, but never from a secure one to one that isn't
+		var a: Array = await _answer(url, most, mine); mine.line.close(); mine.got = 0
+		if a[0] == 200: return a[1]
+		if not a[0] in [301, 302, 303, 307, 308] or a[2].get_slice("//", 0) != url.get_slice("//", 0): break
+		url = a[2]
+	return PackedByteArray()
+
+## Asks for one address. Gives back what the page said (200 is good, 0 is no answer), the file, and where it sends us if it does.
+func _answer(url: String, most: int, mine: Dictionary) -> Array:
+	var host := url.get_slice("/", 2); var path := url.substr(url.find(host) + host.length()); var h := HTTPClient.new(); var b := PackedByteArray(); var code := 0; var to := ""; var asked := false; var to_end := false
+	var heard := clock; var since := 0; var empty := 0; var zip := -1; h.read_chunk_size = 1 << 18; mine.line = h
+	if g.test.has("updates-proxy"): h.set_https_proxy(g.test["updates-proxy"].get_slice(":", 0), int(g.test["updates-proxy"].get_slice(":", 1)))
+	# A page has several addresses. Left alone, the engine waits half a minute for each, and where the newer kind (IPv6) is set up but dead, those come first
+	ProjectSettings.set_setting("network/limits/tcp/connect_timeout_seconds", 4)
+	h.connect_to_host(host.get_slice(":", 0), int(host.get_slice(":", 1)) if host.contains(":") else -1, trust if url.begins_with("https:") else null)
+	while not mine.stop and clock < mini(mine.till, heard + 30000):      # a line that says nothing for half a minute is dead
+		var s := h.get_status()
+		if s in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_REQUESTING]:
+			h.poll()
+			if h.get_status() == s: await get_tree().process_frame
+		elif s == HTTPClient.STATUS_CONNECTED and not asked:
+			asked = true; h.request(HTTPClient.METHOD_GET, path if path.begins_with("/") else "/" + path, ["Accept-Encoding: identity"])
+		elif code == 0 and s in [HTTPClient.STATUS_BODY, HTTPClient.STATUS_CONNECTED]:      # it has answered, with a file behind it or without
+			code = h.get_response_code(); to_end = h.get_response_body_length() < 0 and not h.is_response_chunked(); since = Time.get_ticks_usec()
+			for q in h.get_response_headers():
+				var v := q.substr(q.find(":") + 1).strip_edges()
+				if q.to_lower().begins_with("location:"): to = v
+				elif q.to_lower().begins_with("content-encoding:"): zip = {"gzip": FileAccess.COMPRESSION_GZIP, "x-gzip": FileAccess.COMPRESSION_GZIP, "deflate": FileAccess.COMPRESSION_DEFLATE}.get(v.to_lower(), -1)      # not what was asked for, but it can be read
+			if code != 200: return [code, b, url.trim_suffix(path) + to if to.begins_with("/") else to]
+			if h.get_response_body_length() > most: break
+		elif s == HTTPClient.STATUS_BODY:
+			# Never poll() in here. It first looks if the line is still there, and if not, throws away what has already come
+			var bit := h.read_response_body_chunk(); b.append_array(bit); mine.got = b.size(); empty = empty + 1 if bit.is_empty() else 0
+			if b.size() > most: break
+			if not bit.is_empty() or h.is_response_chunked(): heard = clock
+			# everything that's here is taken, but no frame is held up more than a few ms. An answer in portions shows each one only when it's all here
+			if h.get_status() == s and (empty > (60 if h.is_response_chunked() else 0) or Time.get_ticks_usec() - since > 4000): await get_tree().process_frame; since = Time.get_ticks_usec(); empty = 0
+		elif s != HTTPClient.STATUS_CONNECTED and not to_end: break
+		else: return [code, b if zip < 0 or b.is_empty() else b.decompress_dynamic(most, zip), ""]      # all of it is here, or the line is gone
+	return [0, b, ""]
 
 func _read(b: PackedByteArray) -> Dictionary:
 	var j = JSON.parse_string(b.get_string_from_utf8()) if not b.is_empty() else null
@@ -46,9 +85,9 @@ func check() -> void:
 	if dir == "" or busy or state in ["loading", "offer", "ready"]: return
 	busy = true
 	if state == "idle" or state == "none": state = "checking"
-	_draw(); var j := _read(await _fetch("version.json", 1 << 20, 12.0))
+	_draw(); var j := _read(await _fetch("version.json", 1 << 20, 30.0))
 	if not j.is_empty() and newer(str(j.get("version", "0")), g.VERSION):
-		have = _layout(_read(await _fetch("versions/%s.json" % g.VERSION, 1 << 20, 12.0))); info = j; need = 0
+		have = _layout(_read(await _fetch("versions/%s.json" % g.VERSION, 1 << 20, 30.0))); info = j; need = 0
 		for q in j.pieces: need += 0 if have.has(q[0]) else int(q[1])
 		state = "offer"
 	elif state == "checking": state = "none"
@@ -91,9 +130,8 @@ func start() -> void:
 	if hunted or g.playing: state = "ready"; _draw(); return      # went hunting meanwhile: ask before restarting
 	_install()
 
-func cancel() -> void:
-	stop = true
-	if is_instance_valid(ask): ask.cancel_request(); ask.request_completed.emit(HTTPRequest.RESULT_REQUEST_FAILED, 0, PackedStringArray(), PackedByteArray())
+func _exit_tree() -> void: if ask.has("line"): ask.line.close()
+func cancel() -> void: stop = true; ask.stop = true
 
 func _drop() -> void:
 	if FileAccess.file_exists(dir.path_join("update.new")): DirAccess.remove_absolute(dir.path_join("update.new"))
@@ -164,8 +202,10 @@ func _draw() -> void:
 		_: slot.visible = false
 
 func _process(_dt: float) -> void:
+	# The start screen asks for news before its first picture is drawn, and a slow computer can take longer over that than a page is given to answer
+	var now := Time.get_ticks_msec(); clock += mini(now - _then, 250); _then = now
 	if state == "loading" and is_instance_valid(bar):
-		var n := got + (ask.get_downloaded_bytes() if is_instance_valid(ask) and not ask.is_queued_for_deletion() else 0); bar.value = 100.0 * n / maxf(need, 1.0)
+		var n := got + int(ask.get("got", 0)); bar.value = 100.0 * n / maxf(need, 1.0)
 		line.text = "Getting version %s, %.1f of %.1f MB" % [str(info.version).left(12), minf(n, need) / 1e6, need / 1e6]
 
 ## Test only: prints each step, takes a picture of it, and presses Update by itself

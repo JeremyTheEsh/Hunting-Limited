@@ -10,7 +10,7 @@ float sun_through(vec3 w, float up, float deep_){
 }
 // the engine's own plain light, with that let into it
 void light(){
-	float a = ATTENUATION*(LIGHT_IS_DIRECTIONAL ? sunny*mix(1.0,LOOSE,night) : 1.0), nl = clamp(dot(NORMAL,LIGHT),0.0,1.0); vec3 c = LIGHT_COLOR*a/PI;
+	float a = ATTENUATION*(LIGHT_IS_DIRECTIONAL ? clamp(sunny,0.0,1.0)*mix(1.0,LOOSE,night) : 1.0), nl = clamp(dot(NORMAL,LIGHT),0.0,1.0); vec3 c = LIGHT_COLOR*a/PI;
 	DIFFUSE_LIGHT += c*(nl+(1.0-nl)*BACKLIGHT);
 	vec3 h = normalize(VIEW+LIGHT); float nh = clamp(dot(NORMAL,h),0.0,1.0), nv = max(dot(NORMAL,VIEW),1e-3), r = max(ROUGHNESS*ROUGHNESS,0.002), r2 = r*r, q = nh*nh*(r2-1.0)+1.0;
 	float fr = pow(1.0-clamp(dot(LIGHT,h),0.0,1.0),5.0); vec3 s = c*nl*SPECULAR_AMOUNT*(r2/(q*q))*(0.5/mix(2.0*nl*nv,nl+nv,r))*(GLINT+GLINT*10.0*fr); float m = max(s.r,max(s.g,s.b));

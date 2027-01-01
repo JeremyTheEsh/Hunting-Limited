@@ -65,9 +65,9 @@ void vertex(){
 	}
 }
 void fragment(){
-	float s = about.x, k = about.y; vec3 c = dye;
+	vec4 by = clamp(about,vec4(0.0),vec4(1.0,2.0,1.0,1.0)); float s = by.x, k = by.y; vec3 c = clamp(dye,0.0,1.3);      // light.gdshaderinc says why
 	if(k<1.5){                                              // banded guard hair: grey root, dark shaft, buff ring, black tip
 		float ring = ss(0.62,0.70,s)*ss(0.92,0.84,s), tip = ss(0.84,0.97,s); c *= 1.0-ss(0.45,0.05,s)*0.18; c = mix(c,c*vec3(1.75,1.66,1.50)+0.012,ring*k*0.80); c = mix(c,c*0.34,tip*k*0.85); c = mix(c,c*0.86,k*0.5*ss(0.2,0.5,s)*(1.0-ring)); }
 	else s = 0.8;
-	vec3 N = normalize(NORMAL); if(!FRONT_FACING) N = -N; NORMAL = N; c *= sun_; ALBEDO = c; ROUGHNESS = 0.9; SPECULAR = 0.1; tuft = vec4(s,about.z,1.0,1.0); float lit = mix(0.55,1.0,mix(0.68,s,about.z)); vec3 up_ = (INV_VIEW_MATRIX*vec4(N,0.0)).xyz;
-	AO = occ*under(up_.y)*about.w*lit; AO_LIGHT_AFFECT = 0.25; EMISSION = sky_fill(c,up_.y)*about.w*lit; }
+	vec3 N = normalize(facing(NORMAL)); if(!FRONT_FACING) N = -N; NORMAL = N; c = whole(c*sun_); ALBEDO = c; ROUGHNESS = 0.9; SPECULAR = 0.1; tuft = vec4(s,by.z,1.0,1.0); float lit = mix(0.55,1.0,mix(0.68,s,by.z)); vec3 up_ = (INV_VIEW_MATRIX*vec4(N,0.0)).xyz;
+	AO = clamp(occ,0.0,1.0)*under(up_.y)*by.w*lit; AO_LIGHT_AFFECT = 0.25; EMISSION = sky_fill(c,up_.y)*by.w*lit; }

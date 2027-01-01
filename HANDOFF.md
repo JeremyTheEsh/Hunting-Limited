@@ -1,6 +1,6 @@
 # Hunting Limited: handoff
 
-Everything the next session needs to carry on with the game. Written January 1, 2027, at version 1.7.2.
+Everything the next session needs to carry on with the game. Written January 1, 2027, at version 1.7.2, and brought up to date the same day for 1.7.3.
 
 Read all of it once. After that, use it to look things up.
 
@@ -19,9 +19,18 @@ Read all of it once. After that, use it to look things up.
 
 ## 1. Where things stand
 
-- **Version 1.7.2 is out.** Players get it from the start screen. The source here is exactly that version, and a build from this copy comes out byte for byte the same as the file players have.
+- **Version 1.7.2 is out.** Players get it from the start screen. A build from its source comes out byte for byte the same as the file players have.
+- **Version 1.7.3 is in the source here and hasn't been posted.** Nothing in the hunt itself is different. It fixes:
+  - the white flash on deer, whose real cause 1.7.2 missed
+  - a crash every time the game was closed after showing a deer, and another when it was closed just as a trail camera picture was opening
+  - a freeze for good when the internet dropped while the game was looking for an update or fetching one
+  - memory that filled up a little with every chase, and with every fawn and doe that set each other running, because they were never let go
+  - a blade of grass that now and then shone out as one tiny bright dot for a single frame
+  - trail camera pictures that got mixed up when "Older" or "Newer" was clicked twice very quickly. In the woods on a foggy day, the fog was then gone for the rest of the hunt
 - The game is finished enough to play every day: two properties, a 28-day November season, saves, tags and scoring, trail cameras, a ladder stand and a climber, and deer that see, hear, smell and remember.
-- **One thing is waiting on Jeremy:** he hasn't yet said whether 1.7.2 stopped the white flash on deer, which he saw in the woods and on the trophy page in 1.7 and 1.7.1. Ask him before doing anything else. If it's still there, go to section 7 first.
+- **The last build of 1.7.3** (fingerprint `22c2d7b2ce6ddb82`) has been through all of it on Jeremy's laptop: all 19 checks in one go, `practice`, every picture looked at, and an agent who hadn't built it and tried to break it. Players download 0.9 MB. If anything in the game changes, all of it has to be done again.
+- **That build is kept in `work/ready-1.7.3`** (`update.pck`, `tested.json`, `practiced.json`), because `build` and `test` for the next version write over the ones in use. To post 1.7.3 after work on 1.8 has begun: check out its own commit, put `update.pck` back in `work/play` and the other two in `work`, run `practice`, then `post`. Once 1.7.3 is posted or 1.8 takes its place, the folder can go.
+- **Waiting on Jeremy:** a yes or no to posting 1.7.3, and after that, whether he ever sees the flash again.
 - Nothing else is half done. What comes next, in order, is in section 8.
 
 Three places hold the project:
@@ -132,7 +141,7 @@ Everything you see of him is in `deer/`, and `deer/README.md` explains how the g
 
 ### The rest
 
-- `shaders/`: ground, leaves, bark, water, sky, blood, gear. Ground, leaves, bark and litter share their light in `sun.gdshaderinc`, which also limits how bright their shine can get. Water, blood, the gear's metal and cloth, and scrapes have their own, without a limit.
+- `shaders/`: ground, leaves, bark, water, sky, blood, gear. Ground, leaves, bark and litter share their light in `sun.gdshaderinc`, which also limits how bright their shine can get. Water, blood, the gear's metal and cloth, and scrapes have their own, without a limit. None was needed so far: see the white flash in section 7.
 - `data/`: the two maps (`farm.*`, `pocomoke.*`), plants, props and scanned models, packed for the game to load itself. `*_s.bin` is the soft shade far trees throw.
 - `tex/`: textures. `snd/`: sounds. Most are packed in `bank.bin` and `woods.bin`.
 - `fonts/`, `CREDITS.txt`.
@@ -197,7 +206,11 @@ python tools/hl.py run ...      any of the game's own test switches, safely
 python tools/hl.py installer    a new setup program
 ```
 
-Run `python tools/hl.py` by itself for the short help. What each step printed is kept in `work/logs`. On a slow machine without a graphics card they took: `setup` 5 minutes, `build` half a minute, `test quick` 2 to 3 minutes, `test` 11 to 13, `practice` half a minute, an installer 5. The first `build` also downloads 280 MB. Give them a long time limit or run them in the background, one at a time. If one is cut off halfway, the Godot or the game it started may still be running. Stop that before trying again.
+Run `python tools/hl.py` by itself for the short help. What each step printed is kept in `work/logs`. On a slow machine without a graphics card they took: `setup` 5 minutes, `build` half a minute, `test quick` 2 to 3 minutes, `test` 11 to 13, `practice` a minute, an installer 5. The first `build` also downloads 280 MB. Give them a long time limit or run them in the background, one at a time. If one is cut off halfway, the Godot or the game it started may still be running. Stop that before trying again.
+
+**Before anything that draws** (`flash`, `pictures`, `--window`), make sure nobody is using the computer, or ask. Those windows fill the whole screen whatever size is asked for, because the game's own setting wins, and they take the keyboard. They also need a few gigabytes of memory, and another program can crash when it runs out. Checks that don't draw need about half a gigabyte each and are fine to run at any time there's that much to spare.
+
+There is a way round it that worked all day on January 1, 2027, but isn't built into `hl.py` yet: start the test on a Windows desktop of its own (`CreateDesktopW`, and that name in `STARTUPINFO.lpDesktop`), at low priority. Nothing shows on his screen and the keyboard stays his. The mouse doesn't: a hunt boxes in his pointer even from there, so the lines that capture it (`MOUSE_MODE_CAPTURED` in `main.gd` and `chart.gd`) have to be left out of the copy that's tested. Run one at a time. He doesn't want tests to wait or pause while he plays, so don't, but watch the memory: if it runs short, stop your own run before his game crashes.
 
 ### Making a version
 
@@ -210,7 +223,7 @@ Run `python tools/hl.py` by itself for the short help. What each step printed is
 7. **Look at it.** `pictures`, and open every one. Most things that went wrong in this game were seen, not reported by a test.
 8. **Have a fresh agent that didn't build it test it,** from the build in `work/play`, before Jeremy sees it. Give it these notes and what changed, and ask it to try to break it.
 9. **Let Jeremy try it:** `python tools/hl.py play`. It opens the build with a fresh copy of his season, and nothing he does there touches the real one. `play --keep` carries on from his last try. (`play --my-season` uses the real one. Only if he asks for that.)
-10. **`practice`.** A pretend player on the version that's out now updates from a pretend page on this computer. It tells you how much players will download.
+10. **`practice`.** A pretend player on the version that's out now updates from a pretend page on this computer, and then one on the new version updates to a pretend next one. It tells you how much players will download.
 11. **Commit the source,** then show Jeremy what's new, how big the download is, and what couldn't be tested. **Ask if you may post it.**
 12. Only after a yes: **`post --approved`**, then **`live`**, which waits for GitHub and updates a pretend player from the real page.
 13. Update this file and the list on GitHub.
@@ -239,8 +252,9 @@ The page people see is `README.md` on the `main` branch. `practice` starts from 
 | `saves`, `days` | save pages, mornings and evenings, a new season |
 | `oldsave` | a save made by version 1.6 opens with nobody missing |
 | `cameras`, `trails`, `gear`, `ladder`, `climber`, `chase` | what they say |
+| `closing` | an update page that goes dead, a camera picture half taken and deer that hold on to each other can't freeze the game, crash it as it closes, or stay in its memory. Camera pictures are taken one at a time. News of an update is heard even if the page hangs up right behind it, if the game is slow to start, if the file has moved or comes zipped, or if the page's first address leads nowhere |
 | `hunt-farm`, `hunt-pocomoke` (slow) | the computer plays a whole evening |
-| `flash` (windowed) | no dot on a deer is bright enough to set off the white flash |
+| `flash` (windowed) | no dot on a deer is bright enough to set off the white flash. Only a real graphics card can answer this |
 | `built` | the finished game in the real Windows program |
 
 **What they don't cover:** whether deer behave like deer, and a hunt from the shot to the tag. The two evenings often end without a shot. Before rebuilding how deer decide, write checks for that first.
@@ -254,7 +268,7 @@ python tools/hl.py run --play=1 --allday --cfg-go=330    a whole day in the stan
 python tools/hl.py run --window --bench                  the speed of the graphics card. Leave the window alone
 ```
 
-Add `--window` for anything that has to be drawn. `--stalk` and `--sim` are older than some of the gear and print script errors. A seed gives the same weather, not the same hunt.
+Add `--window` for anything that has to be drawn. `--stalk`, `--sim`, `--after` and `--farlook` are older than some of the gear: they print script errors, and the last two crash the finished game at once. A seed gives the same weather, not the same hunt.
 
 ### Pictures
 
@@ -364,7 +378,21 @@ These are Jeremy's. Don't undo one without asking.
 
 ## 7. Lessons that cost time
 
-- **The white flash.** One broken or far-too-bright dot, met by the game's glow, lights up a whole deer for a single frame. It has happened twice. The first time a sum in a deer shader had no answer and left a white halo. In 1.7, the sun caught his wet eye and a highlight came out a hundred times too bright. Real graphics cards do some of that math in half precision and computers without one don't, so it never showed in any test here. 1.7.1 fixed the wrong thing because the cause was guessed from a video. His screenshot of the exact frame settled it. Now `glint()` in `deer/light.gdshaderinc` limits every highlight on a deer, and `sun.gdshaderinc` does the same for the woods. The `flash` check looks for it, but only on deer. **If Jeremy still sees a flash, look at what has no limit: water, blood, and the gear's metal and cloth.** Any new shiny surface needs one, and the check has to be run on a real graphics card.
+- **The white flash.** One broken or far-too-bright dot, met by the game's glow, lights up a whole deer for a single frame. It took three tries. Before 1.7 a sum in a deer shader had no answer and left a white halo. 1.7.1 fixed the wrong thing because the cause was guessed from a video. 1.7.2 put a limit on highlights (`glint()` in `deer/light.gdshaderinc`, and the same in `sun.gdshaderinc` for the woods), which was worth doing but wasn't it either: on Jeremy's card 1.7.2 still broke a dot or more in most close-up frames, and lit up a deer in the real woods in 2 to 5 moments out of 80.
+  - **The real cause is edge smoothing (MSAA).** Along an edge the card works out some dots from a spot just outside the triangle, and everything handed from `vertex()` to `fragment()` overshoots there. Which way the surface faces came out 2 to 20 times too long, and the light with it. With smoothing off not one dot broke. A computer without a graphics card draws differently and never showed it.
+  - **The fix:** `facing()` and `whole()` in `deer/light.gdshaderinc`, and every handed-over value held to what it can really be. **Any new deer shader has to do the same:** start `fragment()` with `NORMAL = facing(NORMAL)` and clamp the varyings it uses. Dots that were right don't change, and it costs about 1% of the time the card spends on a deer that fills the picture.
+  - **Of the woods, only the grass needed it.** The same frozen moment was drawn as the game is and with every broken dot patched, 195 times on his card and 143 on the laptop's Intel chip: both properties, beside water, and with the bow in hand. Single dots differed, and nothing around them ever lit up. But a blade of grass is thinner than a dot, so nearly every dot of it lies on an edge. In about 2,400 views, on both chips and both properties, 135 dots had a colour more than 3 too far off, and the worst shone at least 20 times brighter than white for one frame. `carpet.gdshader` now holds its values to what they can be, and the same dots in the same moments come out as ordinary grass. If a flash or a bright dot ever turns up anywhere else, draw such a pair first: old and new, in one frozen moment.
+- **The crash on closing.** As the game shuts down, the engine throws away the place where it keeps every `Transform3D`, `Basis` and `AABB`, and then clears whatever was left over. If one of those three is still in there, it crashes (Windows calls it 0xC0000005). Nothing was lost by it, because saves are written long before, and other leftovers do no harm. Two things leave such leftovers, and both were in the game:
+  - **Two objects that hold each other.** GDScript never lets go of them. A deer's `Mover` held his `Neck` and `Run`, and both held him, so every deer ever shown stayed in memory. `let_go()` in `deer/move.gd` breaks the ring when the body goes. A buck and the doe he chases held each other the same way, and so did a fawn and the doe she follows once one had set the other running. That kept the old map in memory too; `_part()` in `scripts/main.gd` parts them all. **Two `RefCounted` objects must never hold each other for good.**
+  - **A function that's still waiting.** Whatever it held when the game closes is never cleared. **A function with an `await` in it must not hold any of those three.** Keep the waiting in a small function of its own, as `develop()` in `scripts/cams.gd` does.
+  - A Linux machine let all of it pass without a word. The `deer` and `closing` checks now look for the causes themselves.
+- **The updater reads its answers by hand, and it has to stay that way** (`_fetch()` and `_answer()` in `scripts/updater.gd`). The engine's own way, `HTTPRequest`, has a fault in both its forms:
+  - **With `use_threads`,** as it was up to 1.7.2, the download thread waits for ever when the line goes dead, and the game waits with it the moment you press Stop, close it, or the time runs out.
+  - **Without it,** the engine looks once in every frame whether the line is still there before it reads, and if it isn't, throws away what has already come. On a secure line that loses every answer whose other side hangs up within about two frames without saying goodbye first. GitHub doesn't do that, but a virus scanner or web filter in between might, and that player would never hear of an update again. The first 1.7.3 had this fault. The agent who tested it found it.
+  - So everything that's there is read first, and `poll()` is never called while the file is coming in. A line that says nothing for half a minute counts as dead (if the answer comes in portions, only the time for the whole piece counts), and every piece gets three tries. It's as fast as it was in 1.7.2.
+  - It has a clock of its own, in which no frame counts for more than a quarter of a second. The start screen asks for news before its first picture is drawn, and a slow computer can take longer over that than a page gets to answer.
+  - Each of the page's addresses gets 4 seconds, and news of an update 30 in all. Left alone, the engine waits half a minute for every address, which was more than the whole wait before. An answer that comes zipped is unzipped, though none is asked for.
+- **The updater is the one thing an update can't repair.** If a version can't fetch the next one, everyone who has it is stuck. `practice` tries both: the old version taking the new one, and the new one taking a pretend next. Never post without it.
 - **Get the exact frame.** Ask for a screenshot, or step through the video frame by frame, before naming a cause.
 - **Antlers from online samples come out huge.** Count a few thousand bucks, don't look at five.
 - **Test the packed game, not just the project.** Loading order and missing files only show there.
@@ -381,16 +409,25 @@ The list belongs in [Issues](https://github.com/JeremyTheEsh/Hunting-Limited/iss
 
 ### Known problems
 
-1. **The white flash, if it's still there.** Fixed as far as can be told without a real graphics card. Jeremy has to confirm it.
+1. **The white flash** is fixed in 1.7.3, tested on his own card. Jeremy still has to confirm it in real hunts.
 2. **Speed since 1.7 hasn't been measured on a real card:** Pocomoke with its new soft shade, and a deer close up with all his hair. Settings has "Test the graphics", which writes its numbers in `hunt_log.txt` beside the game (`%LOCALAPPDATA%\Programs\Hunting Limited` on a computer where it was installed), and `run --window --bench` does the same here. The target is a smooth game on an RTX 4070 laptop card, and a playable one on less.
 3. **The installer holds version 1.1,** so a new player downloads 190 MB and then about 72 MB more. `installer` makes a new one with the current version inside, about 204 MB. It needs trying on a clean computer, a new release on GitHub, and a new link on the public page.
 4. **The calendar looks a day early.** The season is meant to open on November 3, and the rut is counted that way, but the game shows November 2 on opening day. It's `date_of()` in `scripts/season.gd`. Found while writing this, and left alone. Ask Jeremy, since it changes the dates in people's saves and trophies.
 5. **At full draw the headlamp and hanging a trail camera still work.** Jeremy's rule is that only the mert does. Also found while writing this and left alone.
-6. **A rare crash, maybe.** One played hunt in dozens stopped with "corrupted double-linked list", without a window, on a Linux machine that was short of memory. The same hunt ran six more times without trouble. Keep an eye out.
+6. **A rare crash, maybe.** One played hunt in dozens stopped with "corrupted double-linked list", without a window, on a Linux machine that was short of memory. The same hunt ran six more times without trouble. It may have been the crash on closing that 1.7.3 fixes. Keep an eye out.
+7. **Small things seen in the pictures on January 1, 2027, for Jeremy to judge.** He has been told and hasn't said yet, so leave them alone until he does: hard creases in the clouds on the start screen; far trees that look speckled; straight cut-off edges between sand and pine needles on the Pocomoke road; grass in the field in separate dark clumps, with a line where it stops; and, in Settings during a hunt, the heading "The game" with nothing under it (`pages.gd`).
+8. **Up close in the shade his coat stays a little too bright,** with dark flecks where the skin shows between the hairs. His skin takes real shadows and his hair doesn't (`shadows_disabled` in `deer/hair.gdshader`), and near trees' shade isn't counted for hair at all. It has been so since the hair came in. Of 38 random moments on the farm he was clearly too bright in 11. Going by the soft shade map up close as well (`sun_through(seen,p.y,1e9)` in that file) brings him down by as much as a fifth, but leaves most of the flecks. It changes his look, so it's Jeremy's to judge.
+9. **Trail camera pictures: three small things, all older than 1.7.3, for Jeremy to judge.** Best looked at together with the real photos in issue #2.
+   - Their light isn't always the same. The sky's own light takes about ten frames to settle (`PROCESS_MODE_INCREMENTAL` in `scripts/scenery.gd`) and `develop()` in `scripts/cams.gd` waits four, so some of whatever light was there before gets into the picture. A day picture can come out up to a quarter darker, and the woods behind a night picture faintly grey instead of black. Waiting about twelve frames would cure it, but it would also make many night pictures darker than he's used to.
+   - The deer in them have no hair and look smooth, because hair is only put on deer near the hunter.
+   - The same slow light shows once more: for up to a quarter of a second after a camera's page is closed in a hunt, the woods can be a little too dark or too bright.
+10. **A player whose internet has the newer kind of address (IPv6) switched on but not working** never heard of an update up to 1.7.2, because the page's IPv6 addresses are tried first. 1.7.3 cures that, but can't reach them by itself: they need an installer with 1.7.3 or later in it (see 3). It's rare, and every piece of an update takes them about a quarter of a minute longer.
+11. **A power cut in the very instant an update is put in place** leaves no `update.pck`, and the game starts as version 1.1, which then offers the newest version again. The one from before is whole in the folder "Previous update". It has always been like that, and nobody has reported it.
+12. **If a version is posted while a player sits on the start screen with the one before it on offer,** the pieces that offer needs are gone from the page, so "Update now" and "Try again" fail until the game is started again. Nothing is changed or lost. Having "Try again" ask for the news first (`check()` in `scripts/updater.gd`) would cure it. It was like that in 1.7.2 too.
 
 ### What's next, in order
 
-1. Ask Jeremy whether the flash is gone. Run `test flash` and "Test the graphics" on his computer.
+1. Post 1.7.3 once Jeremy says yes. Then ask him whether the flash is gone, and run "Test the graphics" on his computer.
 2. Jeremy hunts the new deer for a while and lists what they do that looks wrong.
 3. **Rebuild how deer decide.** Agreed plan: keep the senses, which work, and rebuild the decisions on top of them, using his list and the small pieces of behavior the new body can already do (`act()` in `deer/README.md`: stare, dip, bob, weave, reach, glance away, pretend to feed, tilt, paw). This is the next big version.
 4. A new installer with the current version inside.
@@ -416,24 +453,25 @@ Turkeys you can see. An easier mode with hints. Ground blinds. Food plots and wa
 
 ## 10. What has and hasn't been tested on Windows
 
-These tools were written on a Linux machine without a graphics card. They were tested there, and also with the real Windows versions of Godot, Python and Git running under Wine, a program that imitates Windows.
+These tools were written on a Linux machine without a graphics card, and tested there and under Wine, a program that imitates Windows. On January 1, 2027 they ran for the first time on a real Windows 11 laptop, with an RTX 4070 and an Intel chip for graphics and 15 GB of memory.
 
-**Tested that way:**
+**Tested on that laptop:**
 
-- Downloading the project with Windows Git into an empty folder with a space in its name. Every file arrived exactly as it was.
-- `setup`, `build` and all 18 checks.
-- A whole pretend release, `practice`, `post` and `live`, against a pretend GitHub on the same machine.
-- A build of 1.7.2 made with the Windows tools, and another made with the Linux tools, both came out byte for byte the same as the one players have.
+- Downloading the source with Windows Git, `setup`, `build`, `practice`, all 19 checks and every picture.
+- A build of 1.7.2 came out byte for byte the same as the one players have.
+- 1.7.2 failed 13 of the 18 checks there were then: 12 only because the game crashed as it closed, and `flash`. All of them had passed on Linux. That is why 1.7.3 was made. **A version isn't tested until it has run on a real Windows computer with a real graphics card.**
+- `play`, with a pretend season in the place of the real one: it was copied whole and left alone, the game opened and closed as it should, and `--keep` carried on from the last try.
 - That nothing run by the tools ever wrote in the real user folder.
+
+**Tested only on Linux and under Wine:**
+
+- `post` and `live`, against a pretend GitHub on the same machine.
 - `installer`: an installer with 1.7.2 inside was made on Linux, then installed, played, and removed again under Wine, and the season stayed. Making one with the Windows NSIS was only tried on small stand-in files.
 
-**Not tested, because it needs a real Windows computer:**
+**Not tested yet:**
 
-- Anything drawn by a real graphics card: `pictures`, the `flash` check, speed. They ran here on slow software drawing only.
 - Signing in to GitHub, and posting from Windows.
-- Installing Git, Python, the GitHub CLI or NSIS.
-- `play` with a copy of a real season.
+- Installing the GitHub CLI or NSIS.
+- `play` with Jeremy's own season.
 - A new installer, made or run on real Windows. Players have used the 1.1 one.
 - Windows Defender or SmartScreen getting in the way.
-
-So the first real job on the new computer, once Jeremy says go: `setup`, `build` and `test`, then `pictures`, and fix whatever turns up before starting on the game.

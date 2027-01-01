@@ -122,15 +122,22 @@ func _some_lady(r: RandomNumberGenerator) -> String:
 static func clock(m: int) -> String:
 	m = posmod(m, 1440); var h := m / 60; return "%d:%02d %s" % [(h + 11) % 12 + 1, m % 60, "AM" if h < 12 else "PM"]
 
-## Set the scene up again and take the picture
+var busy := false            # one picture at a time: they share the camera, the flash, and the woods' own light and fog
+## Set the scene up again and take the picture. The waiting is kept apart from the work on purpose: if the game is closed while a function
+## waits, the engine never clears away what that function held, and crashes on any Transform3D, Basis or AABB it finds left over
 func develop(c: Dictionary, ph: Dictionary) -> ImageTexture:
+	busy = true; var was := _set_up(c, ph)
+	for i in 4: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	busy = false; return _taken(was[0], was[1], was[2])
+func _set_up(c: Dictionary, ph: Dictionary) -> Array:
 	var m := int(ph.min); var night := m < 390 or m > 17 * 60 + 25; var b := Kit.new_body(); b.fixed = 1; g.add_child(b); var w := who(ph.who)
 	b.rng.seed = m; b.setup(g.land, w, g.season.rut(), g.season.day); b.phase = fmod(m * 0.137, 1.0)
 	for i in 50: b.pose(0.03, Vector3(ph.x, g.land.height(ph.x, ph.z), ph.z), ph.yaw, 1.0 if ph.head == "walk" else 6.0 if ph.head == "trail" else 0.0, ph.head, 0.5 * sin(m) if ph.head in ["up", "peer"] else 0.0, 0, false, 0)
 	var hz: float = g.scenery.haze; g.scenery.haze = 0.8; g.scenery.time_of_day(1.25 if night else (0.35 if m > 900 else clampf(1.0 - (m - 365) / 105.0, 0.1, 0.9)), m < 720); flash.visible = night
 	eye.global_transform = eye_of(c); g.scenery.follow(eye.global_position, true); flash.global_transform = eye.global_transform.translated_local(Vector3(0, 0.05, -0.12)); view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for i in 4: await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	return [b, night, hz]
+func _taken(b: Node3D, night: bool, hz: float) -> ImageTexture:
 	var im := view.get_texture().get_image(); view.render_target_update_mode = SubViewport.UPDATE_DISABLED; flash.visible = false; b.queue_free(); g.scenery.haze = hz; g.scenery.follow(g.cam.global_position, true)
 	if night: im.convert(Image.FORMAT_L8); im.convert(Image.FORMAT_RGB8); im.adjust_bcs(1.35, 1.12, 1.0)
 	im.convert(Image.FORMAT_RGB8); return ImageTexture.create_from_image(im)

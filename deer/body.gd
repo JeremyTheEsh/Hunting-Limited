@@ -61,6 +61,9 @@ func setup(l, q: Dictionary, _rut := 0.5, _day := 10) -> void:
 	for k in 5:          # the dark where he meets the ground: one under each foot, a wide faint one under the belly
 		var dc := Decal.new(); dc.texture_albedo = _smudge(); dc.size = Vector3(0.34, 0.5, 0.40) * sc if k < 4 else Vector3(1.0, 0.9, 1.7) * sc; dc.albedo_mix = 1.0; dc.modulate = Color(0, 0, 0, 0.62 if k < 4 else 0.42); dc.cull_mask = 1; dc.upper_fade = 0.6; dc.lower_fade = 0.6; dc.distance_fade_enabled = true; dc.distance_fade_begin = 45.0; dc.distance_fade_length = 15.0; add_child(dc); under.append(dc)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and mover != null: mover.let_go()      # taken away for good, or the game is closing. move.gd says why
+
 func _material(s: Shader, maps: Array) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = s; for k in maps: m.set_shader_parameter(k, Hide.maps[k])
 	_tell(m); _all.append(weakref(m)); return m

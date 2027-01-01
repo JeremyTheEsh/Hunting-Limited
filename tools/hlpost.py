@@ -194,6 +194,23 @@ def _ready():
     return v, up, digest(up)
 
 
+def onward(up, v, old, old_v):
+    """Can players on the new version ever get the one after it? If not, no update could put that right. So it takes a pretend 9.9 here, which is really the version before."""
+    page = WORK / "onward"
+    wipe(page)
+    lay_out(old, page, "9.9", ["Pretend"])
+    shutil.copyfile(SITE / "versions" / f"{v}.json", page / "versions" / f"{v}.json")      # what it already has, as it will be on the real page
+    s, address = serve(page)
+    try:
+        take_update(up, v, old_v, digest(old), address, "practice-onward")
+    finally:
+        s.shutdown()
+    try:
+        wipe(page)
+    except Stop:
+        pass
+
+
 def practice():
     """Everything posting does, except making it public."""
     v, up, sha = _ready()
@@ -214,6 +231,8 @@ def practice():
         take_update(old, was["version"], v, sha, address, "practice")
     finally:
         s.shutdown()
+    say(f"4. Making sure players on {v} can get the version after it")
+    onward(up, v, old, was["version"])
     (WORK / "practiced.json").write_text(json.dumps({"version": v, "build": sha, "from": was["version"], "download": new}))
     say(f"PRACTICE WENT WELL. What players would see on the start screen:\n   Version {v}")
     for q in words:

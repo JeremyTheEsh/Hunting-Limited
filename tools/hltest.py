@@ -1,5 +1,5 @@
 """The checks. Every one runs with a pretend user folder, so the season on this computer is never touched."""
-import json, re, subprocess, time
+import json, re, socket, subprocess, time
 from hlcore import *
 
 SKIP_DIRS = {".git", ".godot", "work", ".claude"}
@@ -143,6 +143,16 @@ def check_script(name, file, secs, must):
     return judge(r, must), f"{r.secs:.0f} s"
 
 
+def check_closing(quick):
+    """What used to freeze the game, crash it or fill its memory. The pretend update page takes the call, and then nobody answers."""
+    page = socket.create_server(("127.0.0.1", 0))
+    try:
+        r = godot(["-s", TOOLS / "gd" / "closing.gd"], "closing", box="test", fresh=True, secs=90, extra_env={"HL_PAGE": f"http://127.0.0.1:{page.getsockname()[1]}/"})
+    finally:
+        page.close()
+    return judge(r, ["ALL GOOD"]), f"{r.secs:.0f} s"
+
+
 def check_flash(quick):
     out = make(WORK / "pictures")
     r = godot(["-s", TOOLS / "gd" / "flash.gd", "--", f"--out={out.as_posix()}"], "flash", box="pictures", secs=900, window=True, sized="640x360")
@@ -172,6 +182,7 @@ def everything():
     a.append(("oldsave", "a save made by version 1.6 still opens, with nobody missing", check_oldsave, "quick"))
     for n, w, f, s, m in GAME_CHECKS:
         a.append((n, w, lambda q, n=n, f=f, s=s, m=m: check_game(n, f, s, m), "quick"))
+    a.append(("closing", "a dead update page, a half-taken picture or a chase can't freeze or crash it", check_closing, "quick"))
     for n, w, f in HUNTS:
         a.append((n, w, lambda q, n=n, f=f: check_game(n, f, 1500, ["t="]), "long"))
     a.append(("flash", "no dot on a deer is bright enough to set off the white flash (opens a window)", check_flash, "window"))
