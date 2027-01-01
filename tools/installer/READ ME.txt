@@ -1,0 +1,41 @@
+HUNTING LIMITED
+
+Start it from the desktop or the Start menu. To remove it, use Installed apps in
+Windows Settings. Your season stays unless you say to erase it.
+
+Wear headphones, and turn off any "surround" or "spatial" sound in Windows or
+your headset software. The game does its own.
+
+HOW TO PLAY
+It's all in the game: "How to Play" on the start screen, and every key under
+Settings, Controls, where you can change them too. To get going:
+Mouse            Look. Quick movement gets you seen
+W A S D          Walk, or climb
+Shift            Crouch and move quietly
+Space            Do whatever is in reach: climb, tag, check a camera
+1                Bow in your hand, or hung up
+Right mouse      Draw and hold. Let go to let down
+Left mouse       Shoot, or use what's in your hand
+Esc              Pause
+
+UPDATES
+When a new version is out, the start screen shows an "Update now" button. It
+fetches only what changed, checks it, and restarts the game. Your season stays.
+Settings has a button to go back to the version before, and a switch to turn
+the check off. It never updates during a hunt.
+If the game ever won't start after an update, download the installer again and
+run it. It puts a working copy back and keeps your season.
+
+IF SOMETHING FELT WRONG
+"Report a bug" in Settings opens the game's page with the details filled in.
+The game also writes down what the deer noticed and why, in hunt_log.txt in its
+own folder (right-click the desktop icon, then "Open file location"). Reading
+it spoils the hunt, but it's useful for fixing things.
+If the picture gets choppy, lower Graphics in Settings.
+
+CREDITS
+Made with Godot Engine (godotengine.org/license), MIT license,
+copyright (c) 2014-present Godot Engine contributors,
+copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+The pictures, models and recordings are listed in CREDITS.txt and on the Credits
+page in the game.

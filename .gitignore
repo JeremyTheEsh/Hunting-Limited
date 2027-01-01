@@ -1,4 +1,12 @@
 .godot/
+work/
+.claude/
+__pycache__/
 *.pck
+!tools/base/base-0.3.pck
 *.exe
-hunt_log.txt
+# a hunter's own records never belong here
+hunt_log*.txt
+season.json
+season_*.json
+settings.cfg

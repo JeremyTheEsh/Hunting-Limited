@@ -1,8 +1,8 @@
 # Hunting Limited: source code
 
-The full Godot project for Hunting Limited: scripts, shaders, models, textures and sounds.
+The full Godot project for Hunting Limited: scripts, shaders, models, textures, sounds, and the tools that build and test it.
 
-This is the source for version 1.7.2. To just play the game, go to the [main page](https://github.com/JeremyTheEsh/Hunting-Limited).
+To just play the game, go to the [main page](https://github.com/JeremyTheEsh/Hunting-Limited).
 
 ## Open it
 
@@ -11,16 +11,18 @@ This is the source for version 1.7.2. To just play the game, go to the [main pag
 3. In Godot, choose **Import** and pick `project.godot`. The first time takes a few minutes while it prepares the pictures and sounds.
 4. Press F5 to play.
 
-## Where things are
+## Work on it
 
-- `scripts/main.gd`: the hunt itself and the hunter
-- `scripts/buck.gd`: how deer see, hear, smell and decide
-- `deer`: the deer himself: body, coat, antlers, family traits and every movement (see the README in there)
-- `scripts/deer_kit.gd`: the one place the game picks which deer to use
-- `scripts/kin.gd`, `horns.gd`: the old antlers, kept only so bucks in older saves can be matched to new ones
-- `scripts/season.gd`: seasons, saves, tags and scoring
-- `scripts/scenery.gd`, `land.gd`: the woods and the ground
-- `scripts/bow.gd`, `gear.gd`, `cams.gd`: the bow, the gear and the trail cameras
-- `shaders`: how the ground, bark, leaves, hair and antlers are drawn
+[HANDOFF.md](HANDOFF.md) says how the game is put together, how to build, test and post a version, what was decided and why, and what's next. With Git and Python installed, this gets a computer ready:
+
+```
+git clone --branch source --single-branch https://github.com/JeremyTheEsh/Hunting-Limited.git
+cd Hunting-Limited
+python tools/hl.py setup
+python tools/hl.py build
+python tools/hl.py test
+```
+
+Bugs and ideas are in [Issues](https://github.com/JeremyTheEsh/Hunting-Limited/issues).
 
 The free pictures, models and sounds used in the game are listed in `CREDITS.txt`, with the people who made them. Please keep that file with any copy.

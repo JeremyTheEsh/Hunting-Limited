@@ -1,7 +1,10 @@
 # Whitetail deer for Godot 4.5
 
+He has been in the game since version 1.7. Everything under "Changes in the game" is done and is kept here only to explain why those lines
+look the way they do. The old deer is gone.
+
 Everything in this folder goes in `res://deer/`. There are no class names, no autoloads and no project settings to change.
-The game's `scripts/deer_kit.gd` finds `body.gd`, `kin.gd` and `horns.gd` by itself, and `--olddeer` still brings the old deer back.
+The game's `scripts/deer_kit.gd` is the one place that names `body.gd`, `kin.gd` and `horns.gd`.
 
 The game decides where he goes and what he does. Every movement you see is made in here.
 
@@ -97,4 +100,3 @@ Old saves hold the old `look`. The first time one is used, `Kin.now()` finds the
 ## Not checked
 
 - Speed on a real graphics card. This was built on a machine without one. Moving one deer takes 0.11 to 0.15 ms of processor time a frame on that slow machine, where the old deer took 0.04.
-- Version 1.7, which only the game chat has.

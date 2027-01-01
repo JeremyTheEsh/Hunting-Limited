@@ -1,0 +1,3 @@
+# Every file stays exactly as it is here. Without this, Git for Windows would change the line endings when it downloads the project,
+# the finished game would come out different, and players would have to fetch files that never changed.
+* -text

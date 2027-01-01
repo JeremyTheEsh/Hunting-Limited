@@ -1,0 +1,4 @@
+# What the start screen tells players is new. First the version, then one or two notes, each on a line of its own and no longer than 62 letters.
+1.7.2
+Fixed the white flash on a deer's face: it was the sun catching his wet eye
+The same limit on the shine of noses, antlers and wet woods
