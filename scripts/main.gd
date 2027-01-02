@@ -1,14 +1,14 @@
 extends Node3D
 const Kit := preload("res://scripts/deer_kit.gd")
 ## One evening on the farm.
-const VERSION := "1.7.3"
+const VERSION := "1.8"
 const SIT := 1080.0             # the last hour and three quarters of light takes this many seconds, and the first does too: just under six times real speed
 const EYE := 6.62
 var land: Land; var air: Air
 var herd: Array[Buck] = []; var buck: Buck; var hurt: Buck = null      # everyone out tonight, the main buck, and one you've hit
 var body: Node3D:
 	get: return buck.body if buck else null
-var season := preload("res://scripts/season.gd").new(); var trail := preload("res://scripts/trail.gd").new(); var lamp := SpotLight3D.new(); var cams := preload("res://scripts/cams.gd").new(); var sign_ := preload("res://scripts/sign.gd").new()
+var season := preload("res://scripts/season.gd").new(); var trail := preload("res://scripts/trail.gd").new(); var lamp := SpotLight3D.new(); var cams := preload("res://scripts/cams.gd").new(); var tacks := preload("res://scripts/tacks.gd").new(); var mocks := preload("res://scripts/mocks.gd").new(); var sets := preload("res://scripts/sets.gd").new(); var bike := preload("res://scripts/bike.gd").new(); var sign_ := preload("res://scripts/sign.gd").new()
 var mode := "stand"; var packed := false; var rig_t := 0.0; var _sag := 0.0; var _pull_ := 0.0; var pieces := {}; var haul := 0.0; var _haul_t := 0.0; var _clink := 0.0; var _snag := 0.0
 var feet := Vector2.ZERO; var climb := 0.0; var climb_dir := 1; var crouch := 0.0      # stand, ground or climb
 var prints := {}; var stride := 0.0; var foot := 1; var warm_walk := 0.0
@@ -20,12 +20,12 @@ var squirrels: Array[Squirrel] = []
 var playing := false; var paused := false; var over := false
 var t := 0.0; var light := 1.0; var wet := false; var temp := 40.0
 var yaw := -PI / 2; var pit := -0.12; var lean := Vector2.ZERO
-var turn := Vector2.ZERO; var motion := 0.0; var turn_rate := 0.0
+var turn := Vector2.ZERO; var motion := 0.0; var turn_rate := 0.0; var stir := 0.0      # stir: how lately you moved fast in the stand, 1 just now, 0 after about five still seconds
 var glass := 0.0; var ranging := 0.0; var range_yd := 0.0; var range_t := 0.0
 var off := Vector2.ZERO           # degrees the sight has drifted from the centre of the peep
 var hold := 0.0; var drawing := false; var renock := 0.0; var arrows_left := 4
 var flying: Array = []; var stuck: Array = []; var shots: Array = []; var pending_ear := -1.0
-var puffs: Array = []; var puff_cd := 0.0; var noise_cd := 0.0; var call_cd := 0.0
+var puffs: Array = []; var puff_cd := 0.0; var call_cd := 0.0
 var hint := ""; var hint_t := 0.0; var end_t := -1.0; var bird_t := 6.0; var end_text := ""
 var rng := RandomNumberGenerator.new(); var wob := FastNoiseLite.new()
 var cfg := {"sens": 1.0, "vol": 0.9, "quality": 1, "leaves": 0, "view": 60.0, "start": 0, "clothes": 1, "updates": 1, "place": 0, "when": 0, "hour": 1, "stand": 0, "go": -1, "ease_v": "", "go_am": 330, "tags_now": 1, "testing": -1, "glare": 1.0, "deer": 0, "invert": 0, "smooth": 1, "ease": 0, "slot": 1, "fast_now": 0, "binds": {}}
@@ -50,7 +50,7 @@ func _ready() -> void:
 		if int(cfg.go) < 0: cfg.go = [300, 330, 345, 360, 405][clampi(int(cfg.hour), 0, 4)] if int(cfg.when) == 1 else 930
 		if int(cfg.testing) < 0: cfg.testing = 1          # whoever has been helping test keeps the testing keys
 	elif int(cfg.testing) < 0: cfg.testing = 0
-	K.load_(cfg.binds); pages.g = self
+	K.load_(cfg.binds); pages.g = self; mocks.g = self
 	if int(cfg.go) < 0: cfg.go = 930
 	if test.has("map"): cfg.place = PLACES.find(test.map)
 	for k in ["when", "hour", "stand", "place", "start", "quality", "go"]: if test.has("cfg-" + k): cfg[k] = int(test["cfg-" + k])
@@ -78,7 +78,7 @@ func _ready() -> void:
 	rig.add_child(gear); gear.setup(self)
 	add_child(ui)
 	var em := ShaderMaterial.new(); em.shader = load("res://shaders/eyes.gdshader"); view_edge.material = em; view_edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); view_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(view_edge); ui.add_child(hud); hud.g = self; ui.add_child(chart); chart.setup(self)
-	add_child(trail); trail.setup(land); _pick_save(); season.load_(); season.use(land.id); add_child(cams); cams.setup(self); add_child(sign_); sign_.g = self; _open_season(); ears.noticed.connect(_noticed)
+	add_child(trail); trail.setup(land); _pick_save(); season.load_(); season.use(land.id); add_child(cams); cams.setup(self); add_child(tacks); tacks.setup(self); sets.g = self; add_child(sets); add_child(bike); bike.setup(self); add_child(sign_); sign_.g = self; _open_season(); ears.noticed.connect(_noticed)
 	cam.add_child(lamp); lamp.spot_range = 46; lamp.spot_angle = 36; lamp.spot_angle_attenuation = 1.6; lamp.spot_attenuation = 0.9; lamp.light_energy = 6.0; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.shadow_enabled = true; lamp.visible = false; lamp.position = Vector3(0, 0.12, 0)
 	gear.in_hand(rig); _on_layer(rig, 4); lamp.light_cull_mask = 0xFFFFF & ~4; lamp_near.light_cull_mask = 4; lamp_near.omni_range = 1.6; lamp_near.position = Vector3(0.05, 0.22, 0.10); lamp_near.visible = false; cam.add_child(lamp_near)
 	if str(cfg.ease_v) != "1.6": cfg.ease_v = "1.6"; cfg.ease = 0; if test.is_empty(): _save()          # this version draws faster, so start from the top again
@@ -129,10 +129,10 @@ func _use_save(n: int) -> void:
 func _open_season() -> void:
 	if not season.started: if test.has("cam1"): cams.first_camera()
 	if not season.started: season.started = true; season.save()
-	_lay_trails(); cams.show_all()
+	_lay_trails(); cams.show_all(); tacks.show_all(); sets.show_all(); perch = _built_stand(); _mount_hook()
 ## This save's trails, and this season's changes to them
 func _lay_trails() -> void:
-	var t0 := Time.get_ticks_msec(); preload("res://scripts/trails.gd").lay(land, season.trails if test.is_empty() or test.has("trails") else 0, season.year); scenery.wear(land.splat)
+	var t0 := Time.get_ticks_msec(); preload("res://scripts/trails.gd").lay(land, season.trails if test.is_empty() or test.has("trails") else 0, season.year); scenery.wear(land.splat, preload("res://scripts/trails.gd").paths(land))
 	if test.has("trails"): printerr("trails laid in %d ms, %d of them" % [Time.get_ticks_msec() - t0, land.routes.size()])
 
 func _notification(w: int) -> void:
@@ -178,23 +178,24 @@ func new_hunt(sd := -1) -> void:
 	if test.has("rutday"): season.day = int(test.rutday)
 	go_at = float(cfg.go) if test.is_empty() or test.has("cfg-go") else ([305.0, 335.0, 350.0, 365.0, 402.0][int(cfg.hour)] if int(cfg.when) == 1 else LOWER)
 	clock_shift = 0; t = 0; am = go_at < 720.0; _rose = go_at >= 600.0
-	_drop_climber(); packed = int(cfg.stand) == 1; perch = _built_stand(); chart.visible = false
+	_drop_climber(); packed = int(cfg.stand) == 1; perch = _built_stand(); sets.holding = ""; sets.door(null, false); chart.visible = false; chore = {}
 	lit = (LIGHT - go_at) * SIT / 105.0
 	# weather: whatever the forecast on the planning page said
 	var k := _forecast(); weather = k.weather; day_temp = int(k.temp); temp = _warmth(); wet = k.wet; rain = float(k.rain)
 	scenery.cover = {"clear": rng.randf_range(0.12, 0.38), "clouds": rng.randf_range(0.42, 0.55)}.get(weather, 0.97); scenery.haze = {"clear": 0.8, "clouds": 1.0, "overcast": 1.4, "fog": 4.5, "drizzle": 2.4}[weather]
 	air = Air.new(land); air.rng.seed = rng.randi(); air._n.seed = rng.randi() % 9999; air.from_deg = float(k.from); air.speed = float(k.speed); no_tag = false
-	t = 0; speed = 1; skip = false; waiting = false; over = false; end_t = -1; arrows_left = 4; hold = 0; renock = 0; yaw = -PI / 2; pit = -0.12; lean = Vector2.ZERO; bow.nocked = true; bow.pull = 0; motion = 0; drawing = false; off = Vector2.ZERO
+	t = 0; speed = 1; skip = false; waiting = false; over = false; end_t = -1; arrows_left = 4; hold = 0; renock = 0; yaw = -PI / 2; pit = -0.12; lean = Vector2.ZERO; bow.nocked = true; bow.pull = 0; motion = 0; stir = 0; drawing = false; off = Vector2.ZERO
 	chill = 0; sweat = 0; _chase_t = _next_chase(); _dark_told = false; _slow_clock = 0; told_cold = 0; fever = 0; still = 0; since_seen = 99; night = false; _lamp(0); crouch = 0
 	var in_stand: bool = not test.is_empty() and not test.has("walk") and not packed; var st: Array = land.info.start
 	mode = "stand" if in_stand else "ground"; feet = Vector2.ZERO if in_stand else Vector2(st[0], st[1])
 	if not in_stand: yaw = st[2]; pit = -0.04
-	_mount_hook()
+	_mount_hook(); bike.park()
 	gear.reset(not in_stand)
+	cams.catch_up(season.day * 1440 + int(minute()))
 	# who is out tonight
 	var tag = null if test.has("sim") or test.has("census") else ears; var main: Array = season.tonight(rng, land.id != "farm") if test.is_empty() or test.has("season") else [season._buck(3)]
 	if not test.is_empty() and not test.has("season"): main[0].wary = 0.0; main[0].bold = rng.randf_range(0.25, 0.9); main[0].bed = rng.randi_range(0, 2)
-	for b in main: _add_deer(tag, {"who": season.label(b), "rack": b.rack, "info": b, "kin": b, "day": season.day, "rut": season.rut(), "late": _later(b), "early": _early, "am": not _rose, "lit_at": lit}.merged(_bed_today(0.34)))
+	for b in main: _add_deer(tag, {"who": season.label(b), "rack": b.rack, "info": b, "kin": b, "scrape": mocks.of(str(b.get("id", ""))), "day": season.day, "rut": season.rut(), "late": _later(b), "early": _early, "am": not _rose, "lit_at": lit}.merged(_bed_today(0.34)))
 	var does: int = 0 if test.has("solo") else ([0, 1, 2, 3][rng.rand_weighted(PackedFloat32Array([3, 2, 3, 2]))] if land.id == "farm" else rng.randi_range(3, 6)); var boss: Buck = null
 	if main.is_empty(): does = maxi(does, 1)
 	# the does that live here come out as families: an old doe, maybe a grown daughter, and this year's fawns at heel. A button buck soon drifts off on his own
@@ -211,7 +212,7 @@ func new_hunt(sd := -1) -> void:
 	for i in (1 if rng.randf() < 0.3 else 2):
 		var s := Squirrel.new(); add_child(s); s.home = Vector2.ZERO if in_stand else feet; s.am = am; s.setup(land, ears, wet, rng.randi()); squirrels.append(s)
 	scenery.set_wet(wet); scenery.set_rain(rain); ears.rain = rain
-	_open_log(); sign_.lay(land, season.day, season.bucks, season.rut())
+	_open_log(); sign_.lay(land, season.day, season.bucks)
 	if logf: logf.seek_end()
 	_best_ease = 0; _easy = 0; _fps_n = 0; _fps_t = 0.0; _fps_worst = 0.0
 	note("==== v" + VERSION + " %s  day %d  %s %dF  wind %s %.1f m/s  %s leaves  start %s  %s, %s" % [Time.get_datetime_string_from_system(), season.day, weather, temp, air.label(), air.speed, "damp" if wet else "dry", mode, land.id, "out from %s" % cams.clock(int(minute()))])
@@ -249,7 +250,7 @@ func _loop(h: Vector2, by: Vector2) -> Array:
 	return out
 func _start_chase() -> bool:
 	if herd.any(func(d): return d.state == Buck.CHASE) or herd.filter(func(d): return not d.left_farm).size() > 14: return false
-	var h := feet if mode == "ground" else Vector2(perch.tree.x, perch.tree.y); var edge: float = land.lim - 14.0; var from := Vector2.ZERO; var ok := false
+	var h := feet if mode in ["ground", "ride"] else Vector2(perch.tree.x, perch.tree.y); var edge: float = land.lim - 14.0; var from := Vector2.ZERO; var ok := false
 	for k in 40:                           # they come from beyond where you can see
 		from = h + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(125, 185); if absf(from.x) < edge and absf(from.y) < edge and land.openness(from.x, from.y) < 0.3 and land.depth(from.x, from.y) < 0.1: ok = true; break
 	if not ok: return false
@@ -311,21 +312,34 @@ func _route_yd() -> float:
 	for p in buck.route: b = minf(b, p.length() / Land.YD)
 	return b
 
-const LADDER := Vector2(-0.15, 0.85)
+const LADDER := Vector2(-0.15, 0.85)      # the foot of the stand that comes with the place
 ## Where you are up a tree: which trunk, how thick, how high the platform is, which way it faces (0 is east), and whether it is your climber
 var perch := {"tree": Scenery.STAND_TREE, "r": 0.22, "up": 5.0, "face": 0.0, "own": false}
-func _built_stand() -> Dictionary: return {"tree": Scenery.STAND_TREE, "r": 0.22, "up": 5.0, "face": 0.0, "own": false}
+## With nothing under you yet it's the stand that came with the place. If you have taken that down there's no hook on its tree either
+func _built_stand() -> Dictionary:
+	var h = sets.home() if sets.g else null
+	return sets.perch(h) if h != null else {"tree": Scenery.STAND_TREE, "r": 0.22, "up": 5.0, "face": 0.0, "own": false, "gone": true}
+## Ground level under whatever you are up in
+func _foot_y() -> float: return land.height(perch.tree.x, perch.tree.y) if perch.own else float(perch.get("gy", land.height(0, 0)))
 func _mount_hook() -> void:
-	var y: float = (land.height(perch.tree.x, perch.tree.y) if perch.own else land.height(0, 0)) + float(perch.up) + 1.72; var c := _trunk(y); gear.mount(Vector3(c.x, y, c.y), 0.178 if not perch.own else float(perch.r) * 0.86, -float(perch.face))
+	var kind := str(perch.get("kind", ""))
+	if sets.is_blind(kind): var c2 := _on_platform(Vector2(-0.80, 0.62)); gear.mount_in(Vector3(c2.x, _foot_y() + float(perch.up) + (1.70 if kind == "tower" else 1.42), c2.y), -float(perch.face), 0.41 if kind == "tower" else 0.17); return
+	if kind == "ladder" and perch.e.has("tx"):
+		var m := _tree_mesh(Vector3(perch.e.tx, perch.e.tz, 0.2)); var a: Array = [] if m.is_empty() else Stands.trunk_at(m[0], m[1], _foot_y() + 6.72)
+		if not a.is_empty(): gear.mount(a[0], a[1], -float(perch.face), a[2]); return
+	var y: float = _foot_y() + float(perch.up) + 1.72; var c := _trunk(y); gear.mount(Vector3(c.x, y, c.y), 0.178 if not perch.own else float(perch.r) * 0.86, -float(perch.face))
 const Stands := preload("res://scripts/stands.gd")
 func _on_platform(l: Vector2) -> Vector2: return _trunk(land.height(perch.tree.x, perch.tree.y) + float(perch.up)) + (l - Scenery.STAND_TREE).rotated(perch.face)
 func _eye() -> Vector3:
-	var on := _on_platform(lean); var up := Vector3(on.x, land.height(perch.tree.x, perch.tree.y) if perch.own else land.height(0, 0), on.y); up.y += float(perch.up) + EYE - 5.0
+	var on := _on_platform(lean); var up := Vector3(on.x, _foot_y() + float(perch.up) + float(perch.get("eye", EYE - 5.0)), on.y)
 	if mode in ["rig", "hoist"]: return up + Vector3(0, -0.42 * _sag, 0)
 	if mode == "stand": return up
 	var g := Vector3(feet.x, land.height(feet.x, feet.y) + lerpf(1.64, 1.02, crouch), feet.y)
 	if mode == "ground": return g
-	var k := smoothstep(0.0, 1.0, climb); return g.lerp(up, k)
+	if mode == "ride": return bike.eye()
+	var k := smoothstep(0.0, 1.0, climb)
+	if perch.get("kind") == "tower": var top := _on_platform(Vector2(-1.35, 0)); var sill := Vector3(top.x, up.y, top.y); return g.lerp(sill, smoothstep(0.0, 0.74, climb)) if climb < 0.74 else sill.lerp(up, smoothstep(0.74, 1.0, climb))      # up the back, then in at the door
+	return g.lerp(up, k)
 
 func make_noise(db: float, kind: String) -> void:
 	for d in herd: d.hear(_eye(), db, kind)
@@ -351,12 +365,15 @@ func _unhandled_input(e: InputEvent) -> void:
 				if bow.pull > 0.0: _loose()
 				else: gear.press()
 			"draw": if not gear.has_bow and not gear.busy(): tell(("Your bow is on the hook. %s takes it down." if mode == "stand" else "Your bow is on your back. %s brings it round.") % K.nm("bow"))
-			"bow", "grunt", "range", "binos", "powder", "compass": gear.ask(w)
+			"bow", "grunt", "range", "binos", "powder", "compass", "bleat", "rattle": chore = {}; gear.ask(w)
 			"mert": _call("mert", "mert", 71)      # your own voice, so it works even at full draw
 			"wait": if _may_speed(): _wait()
 			"act": _act()
-			"camera": if mode == "ground": tell(cams.hang(feet, yaw), 6.0)
-			"map": if not mode in ["climb", "rig", "hoist"] and bow.pull <= 0.0: _stop_waiting(); chart.show_map(); motion += 0.3; make_noise(44, "the map")
+			"camera": if mode == "ground" and chore.is_empty(): tell(cams.hang(feet, yaw), 6.0)
+			"tack": _tack()
+			"mock": _mock()
+			"stand": _stands()
+			"map": if not mode in ["climb", "rig", "hoist"] and (mode != "ride" or absf(bike.speed) < 0.3) and bow.pull <= 0.0: chore = {}; _stop_waiting(); chart.show_map(); motion += 0.3; make_noise(44, "the map")
 			"lamp":                      # red first. Again within five seconds for bright; after that it just goes off
 				if lamp_mode == 0: _lamp(1); _lamp_at = Time.get_ticks_msec()
 				else: _lamp(2 if lamp_mode == 1 and Time.get_ticks_msec() - _lamp_at <= 5000 else 0)
@@ -376,6 +393,7 @@ func _lamp(m: int) -> void:
 	lamp_mode = m; lamp.visible = m > 0; var red := m == 1
 	lamp.light_color = Color(1.0, 0.055, 0.02) if red else Color(0.92, 0.96, 1.0); lamp.light_energy = 7.0 if red else 15.0; lamp.spot_range = 17.0 if red else 46.0; lamp.spot_angle = 35.0 if red else 36.0; lamp.spot_attenuation = 0.8
 	Bow.spark().set_shader_parameter("beam", [Vector3.ZERO, Vector3(5.0, 0.35, 0.15), Vector3(9.0, 8.2, 7.6)][m]); Bow.spark().set_shader_parameter("reach", 40.0 if red else 95.0)
+	tacks.paint().set_shader_parameter("beam", [Vector3.ZERO, Vector3(2.6, 0.10, 0.04), Vector3(9.0, 8.3, 7.4)][m]); tacks.paint().set_shader_parameter("reach", 60.0 if red else 140.0)
 	lamp_near.visible = m > 0; lamp_near.light_color = lamp.light_color; lamp_near.light_energy = 0.30 if red else 0.22
 func _no_fast() -> void: tell("Speeding up time is off for this save. You can turn it on in Settings.", 6.0)
 func _may_speed() -> bool:
@@ -384,7 +402,7 @@ func _may_speed() -> bool:
 ## Let time run until you hear something move. It could be anything.
 func _wait() -> void:
 	if waiting: _stop_waiting(); return
-	if mode in ["climb", "rig", "hoist"] or bow.pull > 0 or gear.busy(): return
+	if mode in ["climb", "rig", "hoist", "ride"] or bow.pull > 0 or gear.busy() or not chore.is_empty(): return
 	waiting = true; speed = 12; note("waiting")
 func _stop_waiting() -> void:
 	if waiting: waiting = false; speed = 1
@@ -394,20 +412,29 @@ func _noticed(_n: String, p: Vector3) -> void:
 	if p.distance_to(heard_at) < 9.0 and t - heard_t < 12.0: heard_at = p; heard_t = t; return
 	heard_at = p; heard_t = t; _stop_waiting()
 
-## Whatever is within reach: the ladder, an arrow, a deer on the ground
+## Whatever is within reach: the ladder, an arrow, a deer on the ground. Nothing, while your hands are busy with a job
 func _reach() -> Array:
-	if mode == "stand": return ["climb", "Climb down"] if not perch.own else ["down", "Lower your bow and climb down"]
+	if not chore.is_empty(): return []
+	if mode == "stand": return ["climb", "Climb down" if perch.get("kind") != "ground" else "Go out of the blind"] if not perch.own else ["down", "Lower your bow and climb down"]
 	if mode == "rig":
 		if rig_t > 0: return []
 		if float(perch.up) >= 2.3: return ["set", "Set the stand here"]
 		return ["off", "Take the climber off the tree"] if float(perch.up) < 0.5 else []
+	if mode == "ride":                  # you can look at a camera without getting off
+		if absf(bike.speed) > 0.9: return []
+		var c2 = cams.near(feet, 3.0); if c2 != null and not (bike.seen_cam != null and is_same(c2, bike.seen_cam)): return ["cam", "Check the trail camera", c2]
+		return ["unride", "Get off the bike"]
 	if mode != "ground": return []
 	if hurt and hurt.state == Buck.DOWN and Vector2(hurt.pos.x, hurt.pos.z).distance_to(feet) < 2.6: return ["tag", ("Tag %s%s" % ["her" if hurt.doe and not hurt.button else "him", ", antlerless" if _antlerless(hurt) and (hurt.button or not hurt.doe) else ""]) if season.left(_antlerless(hurt)) > 0 else "You have no %s tags left" % ("antlerless" if _antlerless(hurt) else "buck")]
-	var cm = cams.near(feet)
-	if cm != null: return ["cam", "Check the trail camera", cm]
+	var cm = cams.near(feet); var st = sets.near(feet)
+	if cm != null and (st == null or feet.distance_to(Vector2(cm.x, cm.z)) < feet.distance_to(sets.foot(st))): return ["cam", "Check the trail camera", cm]
 	for a in stuck:
 		if Vector2(a.p.x, a.p.z).distance_to(feet) < 1.8: return ["arrow", "Look at your arrow", a]
-	if feet.distance_to(LADDER) < 1.6: return ["climb", "Climb into the stand"]
+	if bike.near(feet): return ["ride", "Get on the bike"]
+	if st != null: return ["climb", {"ladder": "Climb into the stand", "tower": "Climb into the blind", "ground": "Go into the blind"}[st.kind], st]
+	if sets.holding != "" and bow.pull <= 0:
+		var f = sets.fits(sets.holding, feet, yaw)
+		if f is Dictionary: return ["put", "Put the %s %s" % [sets.WORDS[sets.holding], "on this tree" if sets.holding == "ladder" else "up here"], f]
 	if packed and bow.pull <= 0:
 		var tr = _climbable()
 		if tr != null: return ["on", "Put the climber on this tree", tr]
@@ -419,8 +446,75 @@ func _climbable():
 	var best = null; var bd := 1.25
 	for q: Vector3 in land.near_trunks(feet, 2.2):
 		var d := Vector2(q.x, q.y) - feet
-		if d.length() - q.z < bd and absf(angle_difference(yaw, atan2(-d.x, -d.y))) < 0.6 and q.z > 0.10 and q.z < 0.33: bd = d.length() - q.z; best = q
+		if d.length() - q.z < bd and absf(angle_difference(yaw, atan2(-d.x, -d.y))) < 0.6 and q.z > 0.10 and q.z < 0.33 and sets.on_tree(Vector2(q.x, q.y)) == null: bd = d.length() - q.z; best = q
 	return best
+## The trunk you are standing at and looking at, or null
+func _tree_ahead(far := 1.1):
+	var best = null; var bd := far
+	for q: Vector3 in land.near_trunks(feet, 2.4) + ([Vector3(Scenery.STAND_TREE.x, Scenery.STAND_TREE.y, 0.24)] if feet.length() < 6.0 else []):
+		var d := Vector2(q.x, q.y) - feet; if d.length() - q.z < bd and absf(angle_difference(yaw, atan2(-d.x, -d.y))) < 0.6: bd = d.length() - q.z; best = q
+	return best
+## The mesh of the tree that stands here and how it is turned and sized, as [mesh, transform]
+func _tree_mesh(q: Vector3) -> Array:
+	var at := Vector2(q.x, q.y); if at.distance_to(Scenery.STAND_TREE) < 0.01: return [scenery.meshes["t11_n_w"], Transform3D(Basis(Vector3.UP, 0.7), Vector3(q.x, land.height(q.x, q.y), q.y))]
+	var what: Array = land.what_at(q.x, q.y); return [] if what.is_empty() else [scenery.meshes[what[0] + "_n_w"], Transform3D(Basis(Vector3.UP, what[2]).scaled(Vector3.ONE * float(what[1])), Vector3(q.x, land.height(q.x, q.y), q.y))]
+## Where the bark is on the side facing you, this high up: [place, which way it faces]
+func _bark(q: Vector3, y: float) -> Array:
+	var c := Vector2(q.x, q.y); var r := q.z; var m := _tree_mesh(q); var hull := PackedVector2Array()
+	if not m.is_empty(): var a: Array = Stands.trunk_at(m[0], m[1], y); if not a.is_empty(): c = Vector2(a[0].x, a[0].z); r = a[1]; hull = a[2]
+	var o := (feet - c).normalized()
+	for i in hull.size(): var hit = Geometry2D.segment_intersects_segment(Vector2.ZERO, o * 2.0, hull[i], hull[(i + 1) % hull.size()]); if hit != null: r = (hit as Vector2).length()
+	return [Vector3(c.x + o.x * r, y, c.y + o.y * r), o]
+
+## A job that takes a while, standing still. Walking off, drawing, or reaching for something else gives it up
+var chore := {}
+func _chore(words: String, secs: float, then: Callable, move := 0.5, sounds := [], loud := 48.0, every := 1.7) -> void:
+	_speed(1); _stop_waiting(); chore = {"words": words, "t": 0.0, "len": secs, "then": then, "move": move, "sounds": sounds, "loud": loud, "every": every, "next": 0.15, "mode": mode}
+func _work(mv: Vector2, slow: bool, dt: float) -> float:
+	if chore.is_empty(): return 0.0
+	chore.age = float(chore.get("age", 0.0)) + dt
+	if over or drawing or chart.visible or mode != chore.mode or mv != Vector2.ZERO and chore.age > 0.3: chore = {}; return 0.0
+	if gear.busy(): return 0.0
+	chore.t += dt * (0.62 if slow else 1.0); chore.next -= dt
+	if chore.next <= 0.0 and not chore.sounds.is_empty():
+		chore.next = chore.every * rng.randf_range(0.75, 1.25) * (1.5 if slow else 1.0); var s: Array = chore.sounds[rng.randi() % chore.sounds.size()]
+		ears.mine(s[0], s[1] - (6.0 if slow else 0.0), rng.randf_range(0.92, 1.08)); make_noise(float(chore.loud) - (8.0 if slow else 0.0), str(chore.words).to_lower())
+	var m: float = chore.move * (0.55 if slow else 1.0)
+	if chore.t >= chore.len: var f: Callable = chore.then; chore = {}; f.call()
+	return m
+
+## Rake the leaves back under a limb and leave it looking like a buck did it
+func _mock() -> void:
+	if mode != "ground" or bow.pull > 0 or not chore.is_empty(): return
+	if mocks.out() >= mocks.MOST: tell("You've got %d of these going already. Give them a few days." % mocks.MOST); return
+	var at = mocks.spot(feet, yaw)
+	if at is String: tell(at, 5.0); return
+	gear.stow(); _chore("Raking the leaves back", 6.0, func(): mocks.make(at, rng); tell("It looks like a buck's work. Come back in a day or two and see if anything has touched it." if season.mocks.size() < 2 else "Done.", 6.0), 0.8, [["rake0", -15], ["rake1", -15], ["rake2", -15]], 60.0, 0.75)
+
+## Get out the next stand you are carrying, or at the foot of one that is up, take it down
+func _stands() -> void:
+	if mode != "ground" or bow.pull > 0 or not chore.is_empty(): return
+	var e = sets.near(feet, 1.8)
+	if e == null or sets.holding != "": tell(sets.cycle(), 6.0); return
+	gear.stow(); var w: String = sets.WORDS[e.kind]
+	_chore("Taking down the %s" % w, {"ladder": 12.0, "tower": 15.0, "ground": 6.0}[e.kind], func(): sets.take(e); perch = _built_stand(); _mount_hook(); tell("You've got the %s with you now. %s gets it out." % [w, K.nm("stand")], 6.0), 0.85, _stand_sounds(e.kind), 56.0 if e.kind == "ground" else 64.0, 1.5)
+func _stand_sounds(k: String) -> Array: return [["zip0", -16], ["brushing", -20]] if k == "ground" else [["ratchet0", -15], ["ratchet1", -15], ["rung0", -17], ["rung2", -17], ["climb_attach", -18]]
+func _put_up(e: Dictionary) -> void:
+	gear.stow(); var w: String = sets.WORDS[e.kind]
+	_chore("Putting up the %s" % w, {"ladder": 14.0, "tower": 18.0, "ground": 7.0}[e.kind], func(): sets.put(e); note("put up a %s" % w); tell("The %s is up." % w if e.kind == "ladder" else "The %s is up. Deer get used to it in a few days." % w, 6.0), 0.9, _stand_sounds(e.kind), 56.0 if e.kind == "ground" else 65.0, 1.5)
+
+## Push a reflector tack into the tree in front of you, at eye height, facing you. At one that is already there: pull it out
+func _tack() -> void:
+	if mode != "ground" or bow.pull > 0 or not chore.is_empty(): return
+	var tr = _tree_ahead()
+	if tr == null: tell("Stand close to a tree and look at it to push in a reflector tack."); return
+	if gear.tool != "" and not gear.busy(): gear.ask(gear.tool)      # it takes a free hand
+	var i: int = tacks.on(tr, feet)
+	if i >= 0: _chore("Pulling out the tack", 1.0, func(): tacks.pull(i); ears.mine("nock", -24, 1.3); tell("You've got %d tacks left." % (tacks.MOST - tacks.list().size())), 0.3); return
+	if tacks.list().size() >= tacks.MOST: tell("You've used all %d of your tacks here. Pull one out first." % tacks.MOST); return
+	_chore("Pushing in a tack", 1.3, func():
+		var b := _bark(tr, land.height(feet.x, feet.y) + 1.55); tacks.put(b[0], b[1]); ears.mine("nock", -20, 0.9); make_noise(44, "a tack")
+		tell("It faces where you're standing. At night it shines back when your headlamp is on it." if tacks.list().size() <= 3 else "%d tacks left." % (tacks.MOST - tacks.list().size()), 5.0), 0.4)
 func _drop_climber() -> void:
 	for k in pieces: pieces[k].queue_free()
 	pieces.clear()
@@ -455,11 +549,14 @@ func _rig(mv: Vector2, slow: bool, dt: float) -> float:
 		if _pull_ >= 1.0: _pull_ = 0.0; _sag = 0.0
 		_show_climber(); return 0.7 if not slow else 0.4
 	return 0.0
-var _step_dir := 1.0
+var _step_dir := 1.0; var _rode := false
 func _act() -> void:
 	var r := _reach()
+	if r.is_empty() and mode == "ground" and sets.holding != "" and bow.pull <= 0 and chore.is_empty():
+		var why = sets.fits(sets.holding, feet, yaw); if why is String: tell(why, 4.0)
 	if r.is_empty() or bow.pull > 0: return
 	match r[0]:
+		"put": _put_up(r[2])
 		"on":
 			var q: Vector3 = r[2]; var away := feet - Vector2(q.x, q.y); perch = {"tree": Vector2(q.x, q.y), "r": q.z, "up": 0.34, "face": away.angle(), "own": true}; var what: Array = land.what_at(q.x, q.y)
 			if not what.is_empty(): perch["mesh"] = scenery.meshes[what[0] + "_n_w"]; perch["lean"] = {}; perch["xf"] = Transform3D(Basis(Vector3.UP, what[2]).scaled(Vector3.ONE * float(what[1])), Vector3(q.x, land.height(q.x, q.y), q.y))
@@ -473,9 +570,11 @@ func _act() -> void:
 			mode = "rig"; rig_t = 2.6; ears.mine("rope1", -20); make_noise(48, "lowering the bow"); lean = Vector2(-0.12, 0); tell("S climbs down.", 4.0)
 		"off": ears.mine("climb_attach", -17); make_noise(55, "taking the climber off"); feet = _on_platform(Vector2(0.35, 0)); mode = "ground"; packed = true; perch = _built_stand(); _drop_climber(); _mount_hook()
 		"climb":
-			gear.stow()
-			climb_dir = -1 if mode == "stand" else 1; climb = 1.0 if mode == "stand" else 0.0; if mode == "ground": feet = LADDER; lean = Vector2.ZERO
-			feet = LADDER; mode = "climb"; _speed(1)
+			chore = {}; if mode == "ground": perch = sets.perch(r[2]); _mount_hook(); lean = Vector2.ZERO
+			if perch.get("kind") != "ground": gear.stow()      # you can carry a bow in at the door of a ground blind
+			else: ears.mine("zip0", -15); make_noise(50, "the zip")
+			climb_dir = -1 if mode == "stand" else 1; climb = 1.0 if mode == "stand" else 0.0
+			feet = perch.get("foot", LADDER); mode = "climb"; sets.door(perch.get("e"), true); _speed(1)
 		"arrow":
 			var a: Dictionary = r[2]; tell(a.get("sign", "Clean. Not a drop of blood or a hair on it."), 6.0); a.node.queue_free(); stuck.erase(a); arrows_left += 1
 			if not bow.nocked and renock <= 0: renock = 3.6
@@ -486,15 +585,18 @@ func _act() -> void:
 				if hurt.doe: season.tagged_doe(yds, hurt.hit.kind, hurt.button, hurt.kin.merged({"young": hurt.young}))
 				elif hurt.info != null: season.tagged(hurt.info, yds, hurt.hit.kind)
 			over = true
-		"cam": _look_photos(r[2], 0)
+		"cam": bike.seen_cam = r[2]; bike.speed = 0.0; _look_photos(r[2], 0)
+		"ride": gear.stow(); _chore("Getting on the bike", 1.2, func(): mode = "ride"; bike.get_on(); ears.mine("bike_stand", -15); tell("%s goes, %s stops. It goes where you look. %s is quicker." % [K.nm("fwd"), K.nm("back"), K.nm("fast")] if not _rode else "", 7.0); _rode = true, 0.5)
+		"unride": bike.still = maxf(bike.still, bike.GRACE); bike.ran = 0.0; _chore("Getting off the bike", 1.3, func(): bike.get_off(); mode = "ground"; ears.mine("bike_stand", -13); make_noise(48, "the kickstand"), 0.5)
 		"fence": var sd := signf(fence(feet.y) - feet.x); cross = {"a": feet, "b": Vector2(fence(feet.y) + 0.7 * sd, feet.y), "t": 0.0}; ears.mine("creak1", -16, 0.8); make_noise(57, "the fence")
 		"home": over = true
 
 func _speed(n: int) -> void:
-	if n == speed and not skip: return
+	if n == speed and not skip or n > 1 and not chore.is_empty(): return
 	speed = n; skip = false; note("testing speed %dx" % n)
 func _skip() -> void:
 	if skip: _speed(1); return
+	if not chore.is_empty(): return
 	if herd.all(func(d): return d.state >= Buck.FLEE): tell("They're gone. T still speeds up the clock."); return
 	if _near_deer(): tell("There's a deer within %d yards already." % SKIP_YD); return
 	skip = true; speed = 16; note("testing skip")
@@ -507,9 +609,10 @@ func _call(snd: String, kind: String, db: float) -> void:
 	_speed(1); call_cd = 1.4
 	if snd == "mert":                     # recorded for this game, never the same one twice running
 		_mert_was = (_mert_was + rng.randi_range(1, 5)) % 6; ears.mine("mert%d" % _mert_was, -5.0, rng.randf_range(0.98, 1.03))
+	elif snd in ["bleat", "rattle"]: _mert_was = (_mert_was + rng.randi_range(1, 2)) % 3; ears.mine(snd + str(_mert_was), -9.0 if snd == "bleat" else -6.0, rng.randf_range(0.97, 1.04))
 	else: ears.mine(snd, -7.0, rng.randf_range(0.96, 1.05))
 	make_noise(db, kind)
-	if kind == "grunt" and drawing == false: motion += 0.25
+	if kind in ["grunt", "bleat"] and drawing == false: motion += 0.25
 
 func _puff() -> void:
 	if puff_cd > 0: return
@@ -550,6 +653,7 @@ func _aim_angle(d: Buck) -> float: return (-cam.global_transform.basis.z).angle_
 func _range() -> float:
 	var o := cam.global_position; var f := -cam.global_transform.basis.z; var s := 1.0
 	var tr := land.trunk_hit(o + f * 1.2, o + f * 180); var lim: float = (180.0 - 1.2) * tr.t + 1.2 if tr.has("t") else 180.0
+	var wall = sets.stops(o, o + f * lim); if wall != null: lim = o.distance_to(wall)
 	while s < lim:
 		var p := o + f * s
 		var on := false
@@ -564,14 +668,15 @@ func _range() -> float:
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:
 	var real := dt; dt = minf(dt, 0.05)
+	if not playing or paused: ears.bike(0.0, 0.0, real)          # nobody is riding while you're reading a menu
 	if not playing:
 		if pages.stage != null: pages.show_stage(dt); _shader_wind(1.2, Vector2(1, 0.2)); ears.wind(1.0, dt, 6.0); return
-		if panel and not test.has("shot"):
+		if panel and not test.has("shot") and not cams.busy:          # a camera picture being taken needs the woods round the camera, not round this view
 			var a := Time.get_ticks_msec() * 0.00002; cam.position = Vector3(3, land.height(0, 0) + 7.4, 3); cam.rotation = Vector3(-0.10, -PI / 2 + 0.35 * sin(a * 6.0) - 0.15, 0); cam.fov = 60; scenery.follow(cam.position)
 			_shader_wind(1.2, Vector2(1, 0.2)); ears.wind(1.0, dt, 6.0)
 		return
 	if paused: return
-	hint_t -= dt; call_cd -= dt; puff_cd -= dt; noise_cd -= dt
+	hint_t -= dt; call_cd -= dt; puff_cd -= dt
 	var dusk := _dusk(); var _p0 := Time.get_ticks_usec()
 	if roof_of != land.id: roof_of = land.id; roof = Land.picture("res://tex/canopy_%s.png" % land.id)
 	Bow.shade(lerpf(1.0, 0.76, land._px(roof, feet.x, feet.y).r))
@@ -581,8 +686,8 @@ func _process(dt: float) -> void:
 	while left > 0.0001:
 		var h := minf(left, dt if not fast else 0.034); left -= h; t += h
 		dusk = _dusk(); air.dusk = minf(dusk, 1.0)
-		air.strength = 1.9 if mode == "ground" else 1.0; air.step(h, _eye() + Vector3(0, -0.4, 0))
-		for d in herd: d.light = light; d.lamp = [0.0, 0.09, 1.0][lamp_mode]; d.upright = 0.0 if mode != "ground" else lerpf(1.0, 0.45, crouch); d.step(h, 0.0 if fast else motion * (1.0 - 0.35 * crouch))
+		var hid: float = sets.hides(perch) if mode == "stand" else 0.0; air.strength = (1.9 if mode == "ground" or perch.get("kind") == "ground" else 1.0) * (0.7 if hid > 0.0 else 1.0) * (0.25 if bike.rolling() and mode == "ride" else 1.0); air.step(h, _eye() + Vector3(0, -0.4, 0))
+		for d in herd: d.light = light; d.lamp = [0.0, 0.09, 1.0][lamp_mode] * (1.0 - 0.5 * hid); d.upright = 1.0 if mode == "ride" else 0.0 if mode != "ground" else lerpf(1.0, 0.45, crouch); d.rider = mode == "ride" and bike.rolling(); d.step(h, 0.0 if fast else maxf(motion, 0.30 * stir) * (1.0 - 0.35 * crouch) * (1.0 - hid))
 		_flock(h); cams.watch(h); _day_goes_on(h)
 		for s in squirrels: s.step(h, dusk)
 		_arrows(h); _air_puffs(h); _birds(h, dusk); _body_heat(h)
@@ -593,7 +698,7 @@ func _process(dt: float) -> void:
 	light = scenery.time_of_day(minf(dusk, 1.5), am, _across()); (view_edge.material as ShaderMaterial).set_shader_parameter("dark", scenery.dim); ears.night = smoothstep(0.95, 1.12, dusk); ears.dawn = (smoothstep(1.12, 0.95, dusk) * smoothstep(0.25, 0.75, dusk)) if am else 0.0
 	for d in herd: d.body.dress(d.body.visible and cam.global_position.distance_to(d.pos) * cam.fov / 60.0 < 16.0, _hairy())
 	_nerves(dt); _breath(dt); scenery.follow(cam.global_position); sign_.clear_leaves(cam.global_position, scenery.carpet_mats)
-	_shader_wind(air.now(), air.dir()); ears.wind(air.now(), dt)
+	_shader_wind(air.now(), air.dir()); ears.wind(air.now(), dt); ears.bike(bike.speed if mode == "ride" else 0.0, 1.0 if K.held("fwd") else 0.25, dt)
 	_ending(dt, dusk)
 	_keep_up(real)
 	_fps_n += 1; _fps_t += real; _fps_worst = maxf(_fps_worst, real)
@@ -734,7 +839,7 @@ func _walk(mv: Vector2, slow: bool, dt: float) -> float:
 	_told_deep -= dt; _snag -= dt; _clink -= d.length()
 	if br > 0.35 and _snag <= 0: _snag = rng.randf_range(0.7, 1.1) * (1.6 if slow else 1.0); ears.play_dir("brushing", rng.randf_range(-45, 45), -20, (-21.0 if slow else -13.0)); make_noise((56.0 if slow else (71.0 if fast else 67.0)) + 3.0 * br, "pushing through brush")
 	if packed and _clink <= 0: _clink = rng.randf_range(3.0, 7.0); ears.mine("clink%d" % (rng.randi() % 3), -30 if slow else -23)
-	for tr: Vector3 in land.near_trunks(feet, 1.0) + [Vector3(Scenery.STAND_TREE.x, Scenery.STAND_TREE.y, 0.26)]:
+	for tr: Vector3 in land.in_the_way(feet, 1.0) + [Vector3(Scenery.STAND_TREE.x, Scenery.STAND_TREE.y, 0.26)]:
 		var q := feet - Vector2(tr.x, tr.y)
 		if q.length() < tr.z + 0.30: feet = Vector2(tr.x, tr.y) + q.normalized() * (tr.z + 0.30)
 	stride += d.length()
@@ -753,6 +858,7 @@ func _shader_wind(s: float, d: Vector2) -> void:
 	var dt := minf(get_process_delta_time(), 0.1); _wv = _wv.lerp(d * s, 1.0 - exp(-dt * 1.6)); _roll += _wv * dt * 1.5
 	RenderingServer.global_shader_parameter_set("wind_vec", Vector4(_wv.x, _roll.x, _wv.y, _roll.y))
 
+func hid_in() -> bool: return sets.is_blind(str(perch.get("kind", "")))
 func _hands(dt: float) -> void:
 	var slow := K.held("quiet")
 	var k: float = _sens() * (0.3 if slow else 1.0)
@@ -774,21 +880,27 @@ func _hands(dt: float) -> void:
 			mv = mv.normalized() * (0.16 if slow else 0.5) * dt
 			step = (Vector2(-sin(yaw), -cos(yaw)) * mv.y + Vector2(cos(yaw), -sin(yaw)) * mv.x).rotated(-float(perch.face))
 			var q := Vector2(clampf(lean.x + step.x, -0.42, 0.34), clampf(lean.y + step.y, -0.52, 0.52)) if not perch.own else Vector2(clampf(lean.x + step.x, -0.42, 0.02), clampf(lean.y + step.y, -0.24, 0.24))
+			if hid_in(): q = Vector2(clampf(lean.x + step.x, -0.22, 0.20), clampf(lean.y + step.y, -0.20, 0.20))
 			var tr := q - Scenery.STAND_TREE
 			if tr.length() < 0.40: q = Scenery.STAND_TREE + tr.normalized() * 0.40
 			step = q - lean; lean = q
 	elif mode == "ground": going = _walk(mv, slow, dt)
+	elif mode == "ride":
+		if speed > 1 and mv != Vector2.ZERO: _speed(1)
+		going = bike.ride(mv, slow, K.held("fast") or test.has("fast"), dt)
 	elif mode in ["rig", "hoist"]: going = _rig(mv, slow, dt)
 	elif not gear.busy():                    # nobody climbs a ladder with a grunt tube in his hand
-		climb = clampf(climb + climb_dir * dt / 6.0, 0, 1); going = 0.5; stride += dt
-		if stride > 0.62: stride = 0; ears.mine("rung%d" % rng.randi_range(0, 3), -19, rng.randf_range(0.8, 1.1)); make_noise(51, "climbing")
-		if climb >= 1.0: mode = "stand"; tell("Your bow is on the hook. %s takes it down." % K.nm("bow"))
-		elif climb <= 0.0: mode = "ground"
+		climb = clampf(climb + climb_dir * dt / float(perch.get("secs", 6.0)), 0, 1); going = 0.5; stride += dt
+		if stride > 0.62 and perch.get("kind") != "ground": stride = 0; ears.mine("rung%d" % rng.randi_range(0, 3), -19, rng.randf_range(0.8, 1.1)); make_noise(51, "climbing")
+		if climb >= 1.0:
+			mode = "stand"; sets.door(null, false)
+			if not gear.has_bow: tell("Your bow is on the hook. %s takes it down." % K.nm("bow"))
+		elif climb <= 0.0: mode = "ground"; sets.door(null, false)
 	crouch = move_toward(crouch, 1.0 if mode == "ground" and slow else 0.0, dt * 2.0)          # Shift gets you low, slow and quiet all at once
 	warm_walk = lerpf(warm_walk, going, 1.0 - exp(-dt * 0.5))
 	var want := turn_rate / 75.0 + step.length() / maxf(dt, 0.001) * 1.5 + going * 0.95
 	# hands
-	want += gear.step(dt, slow, K.held("use") and not over and not chart.visible)
+	want += gear.step(dt, slow, K.held("use") and not over and not chart.visible) + _work(mv, slow, dt)
 	bow.low = 1.0 - gear.shown.bow
 	var rmb := K.held("draw") and not over and not chart.visible
 	if renock > 0 and gear.ready_to_draw():
@@ -825,9 +937,8 @@ func _hands(dt: float) -> void:
 		if range_t <= 0: range_t = 0.35; range_yd = _range()
 	else: range_yd = 0
 	motion = lerpf(motion, clampf(want, 0, 2.2), 1.0 - exp(-dt * (12.0 if want > motion else 5.0)))
-	if noise_cd <= 0 and speed == 1:
-		if want > 1.1 and mode == "stand" and rng.randf() < dt * 5: noise_cd = 0.9; ears.mine("cloth%d" % rng.randi_range(0, 3), -17 + minf(want, 2.5) * 2); make_noise(46 + minf(want, 3) * 2, "cloth")
-		elif mode == "stand" and step.length() > 0 and not slow and rng.randf() < dt * 0.9: noise_cd = 1.5; ears.mine("creak%d" % rng.randi_range(0, 1), -16); make_noise(56, "stand creak")
+	# up in a stand, moving too fast makes no sound. It only leaves you a little easier to see until you've been still a few seconds
+	stir = maxf(stir - dt / 5.0, clampf((want - 0.9) / 0.5, 0.0, 1.0) if mode == "stand" else 0.0)
 	# camera
 	var target: float = cfg.view            # drawing the bow never zooms
 	if glass > 0.6: target = 10.5
@@ -870,8 +981,11 @@ func _arrows(dt: float) -> void:
 					if not c.is_empty() and (s.is_empty() or a.p.distance_to(c.pos) < a.p.distance_to(s.pos)): s = c; who = d
 			# brush: any twig can turn an arrow, and a stout one can ruin the shot
 			if s.is_empty(): r[1] = _through_brush(a, q, r[1])
-			var tr := land.trunk_hit(a.p, q)
-			if tr.has("t") and (s.is_empty() or a.p.distance_to(tr.pos) < a.p.distance_to(s.pos)) and tr.pos.y - land.height(tr.pos.x, tr.pos.z) < 14.0:
+			var wall = sets.stops(a.p, q)
+			if wall != null and (s.is_empty() or a.p.distance_to(wall) < a.p.distance_to(s.pos)): ears.at("dirt" if land.height(wall.x, wall.z) + 2.0 > wall.y else "wood", wall, 2); a.p = wall + a.v.normalized() * 0.03; note("arrow hit the wall of a blind"); done = true; s = {}
+			var tr := {} if done else land.trunk_hit(a.p, q)
+			if done: pass
+			elif tr.has("t") and (s.is_empty() or a.p.distance_to(tr.pos) < a.p.distance_to(s.pos)) and tr.pos.y - land.height(tr.pos.x, tr.pos.z) < 14.0:
 				ears.at("wood", tr.pos, 6); a.p = tr.pos + a.v.normalized() * 0.04; done = true
 			elif not s.is_empty():
 				ears.at("body", s.pos, 6); shots[-1].hit = s; who.struck(s); note("arrow hit %s at %s" % [who.who, s.where])
@@ -959,6 +1073,7 @@ func _let_lie(minutes: float) -> void:
 		if _dusk() > 0.95 and not am: _lamp(2)
 		tell("%s later." % ("Half an hour" if minutes < 60 else "Four hours"), 5)
 	for d in herd: if d != hurt and d.state < Buck.FLEE: d.state = Buck.GONE; d.left_farm = true; d.body.visible = false
+	cams.catch_up(season.day * 1440 + int(minute()), null, str(hurt.kin.get("id", "")))      # the cameras don't stop while you sit and wait. He isn't walking past any of them
 	_resume()
 
 # ------------------------------------------------------------------ menus
@@ -1091,7 +1206,7 @@ func _trip() -> void:
 	_pick(v, "Where", "place", PLACE_NAMES, func(): _wait_for(func(): travel(PLACES[int(cfg.place)])))
 	_go_when(v); _tell_sky = pages.forecast(v)
 	_lab(v, _tag_words(), 17, DIM)
-	_pick(v, "Stand", "stand", ["The ladder stand", "Carry a climber"], _menu)
+	_pick(v, "Stand", "stand", ["Your stands", "Carry a climber"], _menu)
 	_pick(v, "Clothes", "clothes", ["Light: quiet, gets cold", "Medium", "Heavy: warm, noisy, sweaty"], func(): _tell_sky.call()); _tell_sky.call(); _gap(v, 4)
 	_btn(v, "Head out", _begin, true); var h := _row(v); _btn(h, "Look at the map", func(): panel.visible = false; veil.visible = false; chart.show_map(true)); _btn(h, "Skip to tomorrow", func(): _next_day(); season.save(); _save(); trip = not season.closed(); _menu()); _btn(h, "Back", func(): trip = false; _menu())
 ## Pick the time you head out. Once you're there you stay as long as you like
@@ -1122,7 +1237,7 @@ func _last_saw(b: Dictionary, day_: int, min_: int, by: String) -> void:
 ## Going through a camera. The newest pictures come first.
 var _shown := {}
 func _look_photos(c: Dictionary, at_: int, home := false) -> void:
-	paused = not home; var v := _box(700); var ph: Array = c.photos.duplicate(); ph.reverse()
+	paused = not home; var v := _box(700); var ph: Array = cams.on_card(c) if not home else c.photos.duplicate(); ph.reverse()
 	_lab(v, str(c.get("name", "Trail camera")), 30, PAPER)
 	if not home: var nm := _row(v); _lab(nm, "Its name", 16, DIM); var fe: LineEdit = pages._field(nm, str(c.name), 260, 22); fe.text_changed.connect(func(x): cams.rename(c, x))
 	if ph.is_empty(): _lab(v, "Nothing on it yet.", 18)
@@ -1203,7 +1318,7 @@ func _after() -> void:
 	cams.last.clear(); season.save(); _save()
 func _next_day() -> void:
 	if season.clock > 0: cfg.go = cfg.go_am
-	cams.last.clear(); cams.overnight(season.day, rng); season.day += 1; season.clock = 0; season.sky = {}
+	cams.last.clear(); mocks.night(rng); season.day += 1; season.clock = 0; season.sky = {}
 
 # ------------------------------------------------------------------ testing without a player
 func _ear_test() -> void:
@@ -1822,13 +1937,17 @@ func _shots() -> void:
 				if nm == "u_new": _new_save()
 			else: playing = true
 			if pre == "s":                 # beside the first rub, scrape, set of prints or bed laid today
-				if sign_.get_child_count() == 0: season.fresh(); sign_.lay(land, 9, season.bucks, 1.0)
+				if sign_.get_child_count() == 0: season.fresh(); sign_.lay(land, 9, season.bucks)
 				for ch in sign_.get_children():
 					if nm.contains("scrape") and ch.has_meta("scrape"): var c5: Vector2 = ch.get_meta("scrape"); feet = c5 + Vector2.from_angle(float(a[1])) * float(test.get("dist", "2.0")); var d5 := c5 - feet; look.call(atan2(-d5.x, -d5.y), float(a[3]), 60, float(a[4])); if randf() < 0.5: break
 					if ch is Decal and (ch.texture_albedo.resource_path as String).contains(nm.get_slice("_", 1)) and ch.modulate.a > 0.50:
 						var sp := Vector2(ch.position.x, ch.position.z); var o2 := Vector2(ch.basis.y.x, ch.basis.y.z) if nm.contains("rub") else Vector2(0.3, 1); feet = sp + o2.normalized() * float(test.get("dist", "2.0")); var dv := sp - feet
 						if land.near_trunks(feet, 0.6).any(func(tr): return Vector2(tr.x, tr.y).distance_to(feet) < tr.z + 0.3): continue
 						look.call(atan2(-dv.x, -dv.y), -0.75 if not nm.contains("rub") else -0.40, 60, float(a[4])); break
+			if pre == "o":                 # on a deer trail, looking along it: o_<which trail>:<metres to the side>,<how far along it, 0 to 1>,<turn>,<pitch>,<light>
+				var tr9: PackedVector2Array = land.routes[int(nm.get_slice("_", 1)) % land.routes.size()].pts; var k9 := int((tr9.size() - 8) * clampf(float(a[1]), 0.0, 1.0)); var e9 := tr9[k9 + 6] - tr9[k9]
+				feet = tr9[k9] + Vector2(e9.y, -e9.x).normalized() * float(a[0]); look.call(atan2(-e9.x, -e9.y) + float(a[2]), float(a[3]), 60, float(a[4]))
+			if pre == "z": _show_thing(nm, a, look)
 			if pre == "h": gear.has_bow = false; _mount_hook(); hud.visible = false
 			if pre in ["b", "k", "d"]: gear.shown.bow = 1.0; bow.low = 0.0; bow.visible = true; bow.nocked = true
 			if pre == "c": gear.has_bow = true; gear.shown.bow = 1.0; bow.low = 0.0; bow.visible = true; gear.tool = "compass"; gear.shown.compass = 1.0; gear.use = 0.0 if nm.contains("low") else 1.0
@@ -1929,6 +2048,45 @@ func _shots() -> void:
 		for i in 40: _air_puffs(0.05)
 		await snap.call("puff")
 	get_tree().quit()
+
+## pictures only: the things you can put up yourself, where you'd put them. z_<thing>_<anything>:x,z,yaw,pitch,light
+func _show_thing(nm: String, a: PackedStringArray, look: Callable) -> void:
+	season.slot = 0; var what := nm.get_slice("_", 1); var f := Vector2(-sin(yaw), -cos(yaw))      # slot 0: nothing here is kept
+	if what == "tack":                     # a line of them going away from you, facing you
+		tacks.list().clear(); var me := feet; var hadd := 0
+		for k in range(0, 14):
+			var at := me + f * (4.0 + k * 6.0); var best = null; var bd := 5.0
+			for q: Vector3 in land.near_trunks(at, 5.0): var d := Vector2(q.x, q.y).distance_to(at); if d < bd and q.z > 0.08 and Vector2(q.x, q.y).distance_to(me) > 2.0: bd = d; best = q
+			if best == null: continue
+			feet = me; var b := _bark(best, land.height(best.x, best.y) + 1.55); tacks.put(b[0], b[1]); hadd += 1
+		if nm.contains("near"): var q: Array = tacks.list()[0]; var o := Vector2(sin(q[3]), cos(q[3])); feet = Vector2(q[0], q[2]) + o * 0.8; look.call(atan2(o.x, o.y), float(a[3]), float(test.get("fov", "60")), float(a[4]))
+		print("tacks ", hadd)
+	if what in ["rattle", "bleat"]:
+		gear.tool = what; gear.shown[what] = 1.0; gear.has_bow = false; gear.use = 1.0 if nm.contains("use") else 0.0; gear.blow_t = 1.2 if nm.contains("use") else -1.0; gear.draw_models()
+	if what in ["ladder", "tower", "ground"]:      # one put up near here, seen from outside (front, back, far) or from in it (in)
+		season.stands = []; sets.holding = what; var e = null; var me := feet
+		for k in 900:
+			var r0 := 1.0 + k * 0.05; feet = me + Vector2.from_angle(k * 2.4) * r0; yaw = k * 0.7
+			if what == "ladder": var tr: Array = land.near_trunks(feet, 3.0); if tr.is_empty(): continue
+			if what == "ladder": var q: Vector3 = land.near_trunks(feet, 3.0)[0]; feet = Vector2(q.x, q.y) + Vector2.from_angle(k * 1.3) * (q.z + 0.6); yaw = atan2(feet.x - q.x, feet.y - q.y)
+			e = sets.fits(what, feet, yaw); if e is Dictionary: break
+		if not e is Dictionary: print("no room for it: ", e); return
+		season.day = 9; sets.put(e); sign_.clear_leaves(Vector3(e.x, 0, e.z) + Vector3(0, 900, 0), scenery.carpet_mats); print(what, " ", e)
+		if nm.contains("in"): perch = sets.perch(e); _mount_hook(); mode = "stand"; lean = Vector2.ZERO; gear.has_bow = false; gear.step(0.01, false, false); look.call(-float(e.a) - PI / 2 + float(a[2]), float(a[3]), 75, float(a[4]))
+		else:
+			var o := Vector2(e.x, e.z) + Vector2.from_angle(float(e.a) + float(a[2])) * (22.0 if nm.contains("far") else 9.0 if what != "ground" else 5.0); feet = o; var d := Vector2(e.x, e.z) - o; look.call(atan2(-d.x, -d.y), float(a[3]), 60, float(a[4]))
+	if what == "bike":                     # parked (side, front), or from the saddle (ride)
+		bike.at = feet; bike.way = yaw; bike.on = nm.contains("ride"); bike.show_it(); gear.has_bow = false; gear.step(0.01, false, false)
+		if nm.contains("ride"): mode = "ride"; bike.get_on(); look.call(yaw, float(a[3]), 75, float(a[4]))
+		else: var o := feet + Vector2.from_angle(float(a[2]) + (0.0 if nm.contains("side") else 1.2)) * 2.3; var d := feet - o; feet = o; look.call(atan2(-d.x, -d.y), float(a[3]), 60, float(a[4]))
+	if what == "mock":                     # one you raked yourself, or one a buck has taken over
+		season.day = 5; season.mocks.clear(); var tries := []; for tr: Vector3 in land.saplings(feet, 22.0): for y in 8: tries.append([Vector2(tr.x, tr.y), TAU * y / 8.0])
+		for tq: Array in tries:
+			feet = tq[0] + Vector2.from_angle(tq[1]) * 1.6; var at = mocks.spot(feet, atan2(tq[0].x - feet.x, tq[0].y - feet.y) + PI)
+			if at is String: continue
+			mocks.make(at, rng); var m: Dictionary = season.mocks[-1]; if nm.contains("kept"): m.by = "x"; m.fresh = 5
+			if nm.contains("old"): m.fresh = 3
+			sign_.lay(land, season.day, season.bucks); var d: Vector2 = at[0] - feet; feet = at[0] - d.normalized().rotated(0.5) * 2.4; d = at[0] - feet; look.call(atan2(-d.x, -d.y), float(a[3]), 60, float(a[4])); break
 
 ## testing only: an old save opened, every page looked at, saved and opened again
 func _open_old() -> void:

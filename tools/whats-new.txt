@@ -1,4 +1,4 @@
 # What the start screen tells players is new. First the version, then one or two notes, each on a line of its own and no longer than 62 letters.
-1.7.3
-Fixed the white flash on deer, this time at its real cause
-No more crash on closing, or freeze when the internet drops
+1.8
+Four stands and blinds to put up, an e-bike, and cat eyes
+Rattle, bleat, make scrapes. Trails are easier to spot

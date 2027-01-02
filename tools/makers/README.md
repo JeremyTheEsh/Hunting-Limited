@@ -127,6 +127,7 @@ To add a new sound to the bank, copy `sounds5.py`, put your sound in place of th
 | `sounds4.py` (with `walk4.py`) | adds footsteps, water, briars, more birds; `climb_`, `clink`, `rope`, `paper`, `compass_open`, `dawn` | Freesound, and for `bank` the private footstep recording and about 2 GB of memory. C helper | same. `bank` in a copy that saves memory |
 | `even.py`, `even2.py` | `air`, `wind_low`, `night`, `rain` as they are now | the five loops in `work/tmp/sndold` | same |
 | `rustle.py` | finds the leaf rustles for `sounds5.py` | Freesound 750284, `even2.py` first | same |
+| `sounds6.py` | makes `bleat`, `rattle`, `rake`, `ratchet`, `zip` and `bike_` out of nothing but sums. Run it from the project folder: it writes straight into `snd` | plain Python, nothing else | same |
 | `sounds5.py` | adds the rustling deer steps: final `bank` and `woods` | `hr.npz`, `bank_raw`, `even2.py` first, C helper | same |
 | `wind.py` | `wind_leaf.wav` | Freesound 209339 | same |
 | `fs4.py`, `src_ext/*.py` | search and download (see below) | internet | their paths were tested without internet. They last fetched files at the end of December 2026 |

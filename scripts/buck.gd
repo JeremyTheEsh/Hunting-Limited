@@ -41,7 +41,7 @@ var signs := 0; var ear_t := -1.0; var need := INF; var lain := 0.0; var jumped 
 func start(l: Land, a: Air, b: Node3D, e: Ears, is_wet: bool, sd: int, opt := {}) -> void:
 	who = opt.get("who", "buck"); doe = opt.get("doe", false); button = opt.get("button", false); rack = opt.get("rack", "eight"); info = opt.get("info"); lead = opt.get("lead"); kin = opt.get("kin", {}); young = opt.get("young", false)
 	land = l; air = a; body = b; ears = e; wet = is_wet; rng.seed = sd; body.rng.seed = sd + 1
-	boldness = clampf(info.bold + float(opt.get("rut", 0.0)) * 0.15, 0, 0.95) if info != null else rng.randf_range(0.25, 0.9)
+	boldness = clampf(info.bold + float(opt.get("rut", 0.0)) * 0.15, 0, 0.95) if info != null else rng.randf_range(0.25, 0.9); rut = float(opt.get("rut", 0.0)); scrape = opt.get("scrape")
 	if button: boldness = rng.randf_range(0.80, 1.0)      # six months old, no mother telling him what to do, and nothing bad has ever happened to him
 	elif young: boldness = minf(boldness + 0.15, 0.95)
 	var wary: float = info.wary if info != null else 0.0
@@ -49,8 +49,11 @@ func start(l: Land, a: Air, b: Node3D, e: Ears, is_wet: bool, sd: int, opt := {}
 	var w := air.dir(); var best := -99.0; var pick := 0
 	am = opt.get("am", false); lit_at = opt.get("lit_at", 0.0)
 	var wide := rng.randf() < clampf((0.60 if land.id != "farm" else 0.0) + (0.26 if land.id != "farm" else 0.44) + 0.5 * wary + (0.05 * float(info.age) if info != null else 0.0), 0, 0.86 if land.id == "farm" else 0.92)        # some evenings he skirts the stand and has to be called in
+	var past := {}                        # the trails that go by a scrape he is keeping up
+	if scrape != null and rng.randf() < 0.75: for i in land.routes.size(): for q: Vector2 in land.routes[i].pts: if q.distance_to(scrape) < 24.0: past[i] = true; break
 	for i in land.routes.size():
-		if (land.routes[i].yd > 45) != wide: continue
+		if not past.is_empty() and not past.has(i): continue
+		if (land.routes[i].yd > 45) != wide and past.is_empty(): continue
 		if info != null and int(info.avoid.get(land.routes[i].name, 0)) > int(opt.get("day", 0)) and rng.randf() < 0.85: continue      # he remembers where it went wrong
 		if info != null and land.routes[i].bed != int(info.bed) and rng.randf() < 0.6: continue
 		var p: PackedVector2Array = land.routes[i].pts; var d := (p[p.size() - 1] - p[0]).normalized()
@@ -129,8 +132,13 @@ func to_hunter() -> float:
 
 func _go(s: int) -> void:
 	if state != s: say("%s -> %s  alarm %.2f  %.0f yd" % [NAMES[state], NAMES[s], alarm, to_hunter() / Land.YD])
-	state = s
+	state = s; _trek = 0.0
 
+## Nobody can stand in a blind but you: a place in one, or right up against it, means the near side of it. And he doesn't try for ever to get somewhere
+var _trek := 0.0
+func _short_of(q: Vector2) -> Vector2:
+	for b: Vector3 in land.blocks: var c := Vector2(b.x, b.y); if q.distance_to(c) < b.z + 1.8: return c + (Vector2(pos.x, pos.z) - c).normalized() * (b.z + 1.9)
+	return q
 func _hoof(p: Vector3, run: float) -> void:
 	if ears == null: return
 	var o := land.openness(p.x, p.z)
@@ -287,10 +295,12 @@ func _chase_hears(p: Vector3, _d: float, snr: float, kind: String) -> void:
 		_nervous(0.12 if doe else 0.05)
 	elif kind == "grunt":
 		if not doe and rng.randf() < 0.18: halt = rng.randf_range(1.0, 2.5); look_at_pt = p; say("looks up at the grunt")
+	elif kind in ["bleat", "rattle"]:
+		if not doe and rng.randf() < 0.12: halt = rng.randf_range(1.0, 2.5); look_at_pt = p; say("looks up at the %s" % kind)
 	elif snr > 12.0: startle(p, 0.10 + snr * 0.010, kind)
 ## A buck in this state will run right under your stand. She is keeping half an eye out for both of them
 func _sense_chasing(dt: float, motion: float) -> void:
-	if to_hunter() > 200.0: return
+	if to_hunter() > 200.0 or rider: return
 	var care := (0.24 if to_hunter() < 55.0 else 0.07) if doe else (0.05 if to_hunter() < 20.0 else 0.015); scent_now = air.scent_at(body.nose()); alarm = maxf(0.0, alarm - (0.010 if doe else 0.03) * dt)
 	if scent_now > 0.018: _smells(dt * 0.85 * care * minf(scent_now / 0.038, 3.0))
 	seen = maxf(0, seen + (_sees(hunter.call(), motion) * (0.8 if doe else 0.35) - 0.19) * dt * 2.1)
@@ -306,7 +316,7 @@ func hear(p: Vector3, db: float, kind: String) -> void:
 	var snr := level - mask
 	if snr < 2: return
 	if state == BED:
-		if d < 75.0 and snr > 6.0 and kind not in ["grunt", "mert"]:
+		if d < 75.0 and snr > 6.0 and kind not in ["grunt", "mert", "bleat", "rattle"]:
 			_nervous(0.05 + (snr - 6.0) * 0.022); look_at_pt = p
 			if alarm > 0.62: _up_and_out(kind)
 		return
@@ -318,6 +328,8 @@ func hear(p: Vector3, db: float, kind: String) -> void:
 	match kind:
 		"grunt": _grunt(p, d, snr)
 		"mert": _mert(p, d, snr)
+		"bleat": _bleat(p, d)
+		"rattle": _rattle(p, d)
 		_: 
 			if snr > 9 or (state == ALERT and snr > 5): startle(p, 0.12 + snr * 0.012, kind)
 			else: _nervous(0.03); 
@@ -342,9 +354,46 @@ func _grunt(p: Vector3, d: float, snr: float) -> void:
 		# he'd rather come in from downwind, where his nose can check the story
 		var toward := Vector2(pos.x - p.x, pos.z - p.z).normalized(); var w := air.dir()
 		var turn := clampf(toward.angle_to(w), -1.1, 1.1) * lerpf(0.9, 0.35, boldness)
-		goal = Vector2(p.x, p.z) + toward.rotated(turn) * rng.randf_range(11, 20)
+		goal = Vector2(p.x, p.z) + toward.rotated(turn) * rng.randf_range(11, 20); eager = 0.85
 	else:
 		detour = null; nib_t = 0; look_at_pt = p; after_alert = state; _go(ALERT); timer = rng.randf_range(4, 9); want_speed = 0
+
+## What he makes of any call before he decides about this one. True: that settled it
+func _heard_call(p: Vector3, d: float, kind: String, close: float) -> bool:
+	var since := clock - last_call; last_call = clock; calls = calls + 1 if since < 120 else 1
+	say("hears %s (%d) at %.0f yd" % [kind, calls, d / Land.YD])
+	if d < 45 and _staring(p) and state != FEED: startle(p, 0.22, "called while he was looking"); return true
+	if calls > 3: startle(p, 0.10 * (calls - 2), "too much calling"); return true
+	if state == ALERT: look_at_pt = p; timer = maxf(timer, 5); _nervous(-0.03 if kind != "rattle" else 0.02); return true
+	if d < close: startle(p, 0.3, "call from right on top of him"); return true
+	return false
+## How he goes about it: straight in or round by the downwind side, quickly or a few steps at a time
+func _come_in(p: Vector3, round_: float, near_: float, far_: float, pace_: float) -> void:
+	detour = null; nib_t = 0; _go(CURIOUS); timer = rng.randf_range(1.5, 5); moving = false; want_speed = 0; look_at_pt = p; head = "peer"; eager = pace_
+	var toward := Vector2(pos.x - p.x, pos.z - p.z).normalized(); goal = Vector2(p.x, p.z) + toward.rotated(clampf(toward.angle_to(air.dir()), -1.1, 1.1) * round_) * rng.randf_range(near_, far_)
+func _only_listens(p: Vector3) -> void: detour = null; nib_t = 0; look_at_pt = p; after_alert = state if state != CURIOUS else TRAVEL; _go(ALERT); timer = rng.randf_range(4, 9); want_speed = 0
+
+## A doe bleating. Other does and fawns come to see who it is, and so will a buck who isn't looking for a fight, most of all in the rut
+func _bleat(p: Vector3, d: float) -> void:
+	if _heard_call(p, d, "bleat", 7.0): return
+	var want := 0.62 if doe else 0.58 - 0.50 * boldness + 0.22 * rut
+	if rng.randf() < want - 0.7 * alarm - 0.15 * (calls - 1): _come_in(p, 0.25 if doe else 0.7, 10, 19, 0.75 if doe else 0.9)
+	else: _only_listens(p)
+
+## Two bucks fighting. An old, bold one comes to see who they are, and quickly. A young or timid one wants no part of it, and does keep clear
+func _rattle(p: Vector3, d: float) -> void:
+	if _heard_call(p, d, "rattle", 20.0): return
+	if doe:
+		_only_listens(p); _nervous(0.10 if not button else 0.0)
+		if d < 60.0 and rng.randf() < 0.45 and not button: look_at_pt = null; _sneak_off(); pace = 1.1
+		return
+	var years := float(info.age) if info != null else 3.0; var want := minf(0.02 + 0.80 * (boldness - 0.40) + 0.05 * (years - 2.0) + 0.30 * rut, 0.75)
+	if rng.randf() < want - 0.7 * alarm - 0.20 * (calls - 1): say("comes looking for the fight"); _come_in(p, lerpf(0.85, 0.25, boldness), 12, 22, rng.randf_range(1.5, 2.6)); timer = rng.randf_range(0.8, 2.5)
+	elif boldness < 0.42 or years < 2.0:
+		_only_listens(p); _nervous(0.14); if rng.randf() < 0.55: look_at_pt = null; _sneak_off(); pace = 1.1
+	else: _only_listens(p)
+var eager := 0.85; var rut := 0.0
+var scrape = null; var _dug := false; var _digging := false      # a scrape he keeps up that isn't one of the ones laid out with the trails: the one you made, if he took to it
 
 func _mert(p: Vector3, d: float, snr: float) -> void:
 	var again := clock - last_mert < 40; last_mert = clock
@@ -537,11 +586,38 @@ func _bust(why: String) -> void:
 	var h: Vector3 = hunter.call(); goal = Vector2(pos.x, pos.z) + (Vector2(pos.x - h.x, pos.z - h.z).normalized() + Vector2(rng.randf_range(-.5, .5), rng.randf_range(-.5, .5))).normalized() * 260
 	if ears and rng.randf() < 0.15: _snort()
 
+## Someone on a bike. Deer see farm machines, bikes and dogs go by all the time, and as long as it keeps rolling most of them only watch it past. rider is set by the game
+var rider := false; var _rode_by := false; var _leave_in := 0.0; var _quick := 1.0; var _minds := -1; var _watched := false
+func _rolls_by(dt: float) -> void:
+	var d := to_hunter(); scent_now = 0.0; alarm = maxf(0.0, alarm - 0.01 * dt)
+	if d > 110.0: _rode_by = false; _watched = false; return
+	if d > 90.0 or state == BED and d > 50.0: return
+	if not _rode_by: _rode_by = true; _leave_in = rng.randf_range(3.0, 11.0); _quick = rng.randf_range(0.4, 2.2)
+	if _minds < 0: _minds = 1 if rng.randf() < (0.08 if not _jumpy() else 0.22) + 0.5 * maxf(0.0, alarm - 0.3) else 0
+	if state == BED:
+		if d < (26.0 if _minds == 1 else 7.0): _up_and_out("the bike")
+		return
+	if leaving or state == ALERT: return
+	if d < (50.0 if _minds == 1 else 10.0): say("moves off from the bike"); look_at_pt = null; _sneak_off(); pace = 1.3; return
+	if d < 65.0 and not _watched: _watched = true; if rng.randf() < 0.6: say("watches the bike go by"); _only_listens(hunter.call()); timer = rng.randf_range(3.0, 7.0)
+## It stopped, and a person got off or sat there. That's a hunter
+func _stopped(dt: float) -> void:
+	if to_hunter() < 40.0: _leave_in = minf(_leave_in, _quick)      # that close there's nothing to think over
+	_leave_in -= dt; if _leave_in > 0.0: return
+	_rode_by = false; var d := to_hunter(); if d > 90.0: return
+	say("doesn't like that the bike stopped")
+	if state == BED: _up_and_out("the bike stopping")
+	elif d < 38.0: flee("the bike stopping")
+	elif not leaving: look_at_pt = null; _sneak_off(); pace = 1.3
+
 func _sense(dt: float, motion: float) -> void:
 	if state == GONE: _sense_hiding(dt, motion); return
 	if state == CHASE: _sense_chasing(dt, motion); return
 	if state >= FLEE: return
 	if to_hunter() > 260.0: return
+	if rider: _rolls_by(dt); return
+	if _rode_by: _stopped(dt)
+	if state >= FLEE: return
 	var nose: Vector3 = body.nose(); scent_now = air.scent_at(nose)
 	if state == BED:                      # lying down he sees little through the cover, but his nose never sleeps
 		alarm = maxf(0.0, alarm - 0.004 * dt); if scent_now > 0.02: _smells(dt * 0.5 * minf(scent_now / 0.02, 4.0))
@@ -616,6 +692,17 @@ func _pick_bush() -> bool:
 
 func _travel(dt: float) -> void:
 	var here := Vector2(pos.x, pos.z)
+	if scrape != null and not _dug and detour == null and not leaving and here.distance_to(scrape) < 26.0 and alarm < 0.3: _dug = true; _digging = true; detour = scrape; timer = 0; pace = 0.75; say("turns off to his scrape")
+	if _digging and detour != null:
+		if nib_t > 0:                         # he works the branch over with his face, then paws the dirt under it
+			nib_t -= dt; want_speed = 0; moving = false; var k := fmod(nib_t, 11.0); head = "up" if k > 6.5 else "graze" if k > 3.5 else "down"
+			if k < 3.5 and fmod(nib_t, 1.1) < dt: body.stamp(false); if ears: ears.at("rustle", pos, -7.0)
+			if nib_t <= 0: _digging = false; detour = null; _catch_up(); moving = true; _new_pace()
+			return
+		moving = true; want_speed = clampf(pace, 0.4, 0.85); head = "walk"
+		if here.distance_to(detour) < 1.3: nib_t = rng.randf_range(16, 38); say("works his scrape")
+		elif timer <= -50: _digging = false; detour = null; _catch_up(); _new_pace()
+		return
 	if detour != null:
 		if nib_t > 0:                         # sniffing and nibbling, with the odd look around
 			nib_t -= dt; want_speed = 0; moving = false; head = "nibble" if fmod(nib_t, 7.0) > 1.7 else "up"
@@ -677,8 +764,8 @@ func _feed(_dt: float) -> void:
 		fed = rng.randf_range(60, 200)
 		if _next_leg(): _go(TRAVEL); moving = true; timer = 8; return
 	if moving:
-		want_speed = 0.6; head = "walk"
-		if Vector2(pos.x, pos.z).distance_to(goal) < 1.0: moving = false; timer = rng.randf_range(7, 22); _browse = true
+		want_speed = 0.6; head = "walk"; goal = _short_of(goal); _trek += _dt
+		if Vector2(pos.x, pos.z).distance_to(goal) < 1.0 or _trek > 75.0: _trek = 0.0; moving = false; timer = rng.randf_range(7, 22); _browse = true
 	else:
 		want_speed = 0; head = "graze" if _browse else "up"
 		if timer <= 0:
@@ -688,13 +775,13 @@ func _feed(_dt: float) -> void:
 
 func _curious(_dt: float) -> void:
 	if timer <= 0:
-		moving = not moving; timer = rng.randf_range(3, 9) if moving else rng.randf_range(2, 7)
-	var here := Vector2(pos.x, pos.z)
+		moving = not moving; timer = rng.randf_range(3, 9) * (1.6 if eager > 1.2 else 1.0) if moving else rng.randf_range(2, 7) * (0.6 if eager > 1.2 else 1.0)
+	var here := Vector2(pos.x, pos.z); goal = _short_of(goal); _trek += _dt; if _trek > 300.0: look_at_pt = null; _rejoin(); return
 	if here.distance_to(goal) < 1.5:
 		if moving: moving = false; timer = rng.randf_range(9, 24); _arrived = true
 		elif _arrived and timer < 0.1:
 			_arrived = false; look_at_pt = null; alarm += 0.05; _rejoin(); return
-	want_speed = 0.85 if moving else 0.0; head = "walk" if moving else "peer"
+	want_speed = minf(eager, 1.0 + here.distance_to(goal) * 0.05) if moving else 0.0; head = "walk" if moving else "peer"      # he slows as he gets close
 var _arrived := false
 
 func _rejoin() -> void:
@@ -733,9 +820,12 @@ func _move(dt: float) -> void:
 	if speed < 0.02 and (not legs or ws < 0.02): return
 	var here := Vector2(pos.x, pos.z); var tgt := goal
 	if state == TRAVEL or (state == ALERT and after_alert == TRAVEL): tgt = route[mini(idx + 1, route.size() - 1)]
-	if detour != null and state == TRAVEL: tgt = detour
+	if detour != null and state == TRAVEL: detour = _short_of(detour); tgt = detour
 	var d := (tgt - here).normalized()
 	if speed < 3 and detour == null: d = d.rotated(0.55 * _n.get_noise_1d(clock * 0.22 + 400))
+	for b: Vector3 in land.blocks:            # a blind is too big to sidestep at the last moment: he picks a side early and walks past it
+		var to := Vector2(b.x, b.y) - here; var far := to.length(); var wide_ := b.z + 0.8; if far > wide_ + 7.0 + speed: continue
+		var need := asin(minf(1.0, wide_ / maxf(far, 0.01))) + (0.5 if far < wide_ else 0.0); var off_ := to.angle_to(d); if absf(off_) < need: d = to.normalized().rotated(need * (1.0 if to.angle_to(Vector2(-sin(yaw), -cos(yaw))) >= 0.0 else -1.0))
 	for t: Vector3 in land.near_trunks(here + d * 1.5, 3.0):
 		var q := here - Vector2(t.x, t.y); var r := q.length()
 		if r < 2.2 + speed * 0.12 and d.dot(-q) > -0.3: d += q / r * (2.4 + speed * 0.12 - r) * 0.8 + Vector2(-q.y, q.x) / r * signf(q.cross(d)) * -0.25

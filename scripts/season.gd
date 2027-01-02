@@ -48,13 +48,22 @@ var marks: Array = []           # what you have pencilled on this property's map
 var place := "farm"; var other := {}      # the deer, cameras and pencil marks of the property you are not on
 var rng := RandomNumberGenerator.new()
 var ladies: Array = []          # the does whose ground this is, and the fawns still with them
-const HERE := ["bucks", "ladies", "openings", "cams", "started", "marks", "film"]
+var stands: Array = _standing() # the stands and blinds put up on this property (sets.gd)
+var tacks: Array = []           # reflector tacks in the trees (tacks.gd)
+var mocks: Array = []           # scrapes you made yourself (mocks.gd)
+var signs: Dictionary = {}      # which bucks were about on each of the last days, so the sign they left stays put (sign.gd)
+## The ladder stand that is already up when you first come to a property. Saves from before you could move them have it too
+static func _standing() -> Array: return [{"kind": "ladder", "home": true}]
+const HERE := ["bucks", "ladies", "openings", "cams", "started", "marks", "film", "stands", "tacks", "mocks", "signs"]
+## What a save has under this name, or how it starts out if it isn't there or isn't the right sort of thing
+static func _sound(o: Dictionary, k: String): var v = o.get(k); return v if typeof(v) == typeof(_none(k)) else _none(k)
+static func _none(k: String): return false if k == "started" else _standing() if k == "stands" else {} if k == "signs" else []
 func use(id: String) -> void:
 	if id == place: return
 	var q := {}; for k in HERE: q[k] = get(k)
 	other[place] = q; place = id; var o: Dictionary = other.get(id, {}); other.erase(id)
-	if o.is_empty(): _stock(); openings = []; cams = []; started = false; marks = []; film = []
-	else: for k in HERE: set(k, o.get(k, [] if k != "started" else false))
+	if o.is_empty(): _stock(); openings = []; cams = []; started = false; marks = []; film = []; stands = _standing(); tacks = []; mocks = []; signs = {}
+	else: for k in HERE: set(k, _sound(o, k))
 func _stock() -> void:
 	bucks = []; ladies = []; for a in [1, 1, 2, 3, 4, 5]: bucks.append(_buck(a))
 	for i in 5 if place == "farm" else 9: ladies.append(_lady(rng.randi_range(1, 7)))
@@ -67,7 +76,7 @@ func _fawns(q: Dictionary) -> void:
 func _id() -> String: return "%08x" % rng.randi()
 
 func fresh() -> void:
-	day = 0; hunts = 0; clock = 0; sky = {}; tags = 1; does = []; year = 1; past = []; bucks.clear(); ladies = []; taken.clear(); over = []; film = []; openings.clear(); cams.clear(); started = false; marks = []; other = {}; rng.randomize(); trails = rng.randi_range(1, 2000000000); _stock()
+	day = 0; hunts = 0; clock = 0; sky = {}; tags = 1; does = []; year = 1; past = []; bucks.clear(); ladies = []; taken.clear(); over = []; film = []; openings.clear(); cams.clear(); started = false; marks = []; stands = _standing(); tacks = []; mocks = []; signs = {}; other = {}; rng.randomize(); trails = rng.randi_range(1, 2000000000); _stock()
 func _buck(age, was := 0, look := {}) -> Dictionary:
 	# older deer have lived through more: warier, less curious
 	if age is String: age = was if was > 0 else 3
@@ -92,10 +101,16 @@ func load_() -> void:
 		title = j.get("title", "First season" if slot == 1 else "Season %d" % slot); fast = j.get("fast", true); fast_ever = j.get("fast_ever", true) or fast      # saves from before there was a choice could always do it
 		hunts = int(j.get("hunts", j.day)); clock = int(j.get("clock", 0)); sky = j.get("sky", {}); does = j.get("does", []); year = int(j.get("year", 1)); past = j.get("past", [])
 		tags = int(j.get("tags", 1 if (j.get("taken", []) as Array).size() < 2 else 2))      # a save from before there were tags starts with some to spare
-		trails = int(j.get("trails", 0)); day = int(j.day); exp_ = j.get("exp", 0.0); bucks = j.bucks; taken = j.get("taken", []); over = j.get("over", []); film = j.get("film", []); openings = j.get("openings", []); cams = j.get("cams", []); started = j.get("started", false); marks = j.get("marks", []); place = j.get("place", "farm"); other = j.get("other", {}); ladies = j.get("ladies", [])
+		trails = int(j.get("trails", 0)); day = int(j.day); exp_ = j.get("exp", 0.0); bucks = j.bucks; taken = j.get("taken", []); over = j.get("over", []); film = j.get("film", []); openings = j.get("openings", []); cams = j.get("cams", []); started = j.get("started", false); marks = j.get("marks", []); stands = _sound(j, "stands"); tacks = _sound(j, "tacks"); mocks = _sound(j, "mocks"); signs = _sound(j, "signs"); place = j.get("place", "farm"); other = j.get("other", {}); ladies = j.get("ladies", [])
 		_bring_up(self); for k in other: _bring_up(other[k])
-## A save from before 1.6: give every buck his own look and name, and the place its does
+## A save from before 1.6: give every buck his own look and name, and the place its does. And from before 1.8: work out how far each camera had got. Back then
+## only the property you were on was filled in, each night at once, up to nine the next morning
 func _bring_up(o) -> void:
+	for c in o.get("cams") if o.get("cams") != null else []:
+		if c.has("upto"): continue
+		var t: int = day * 1440 + maxi(540, clock - 45) if o is Object else int(c.get("set", 0)) * 1440 + 1050
+		for p in c.photos: t = maxi(t, int(p.day) * 1440 + int(p.min))
+		c["upto"] = t
 	for b in o.bucks:
 		if b.has("id"): continue
 		looks(b); b["id"] = str(b.rack) + _id().left(3); for c in o.cams: for ph in c.photos: if str(ph.who) == str(b.rack): ph.who = b.id
@@ -107,7 +122,7 @@ func _bring_up(o) -> void:
 func save() -> void:
 	if slot == 0: return
 	var f := FileAccess.open(file(slot), FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"trails": trails, "title": title, "fast": fast, "fast_ever": fast_ever, "hunts": hunts, "clock": clock, "sky": sky, "tags": tags, "does": does, "year": year, "past": past, "day": day, "exp": exp_, "bucks": bucks, "ladies": ladies, "taken": taken, "over": over, "film": film, "openings": openings, "cams": cams, "started": started, "marks": marks, "place": place, "other": other}, "\t"))
+	if f: f.store_string(JSON.stringify({"trails": trails, "title": title, "fast": fast, "fast_ever": fast_ever, "hunts": hunts, "clock": clock, "sky": sky, "tags": tags, "does": does, "year": year, "past": past, "day": day, "exp": exp_, "bucks": bucks, "ladies": ladies, "taken": taken, "over": over, "film": film, "openings": openings, "cams": cams, "started": started, "marks": marks, "stands": stands, "tacks": tacks, "mocks": mocks, "signs": signs, "place": place, "other": other}, "\t"))
 
 func label(b: Dictionary) -> String:
 	if not b.has("name"): _sort(b, bucks)
@@ -120,7 +135,7 @@ static func date_of(n: int) -> String:
 	return "November %d" % d if d <= 30 else "December %d" % (d - 30)
 
 ## How hard the bucks are looking for does: hardly at all on opening day, most around the 12th, over by Thanksgiving
-func rut() -> float: var d := day + 3.0; return smoothstep(3.0, 9.0, d) * (1.0 - smoothstep(17.0, 25.0, d))
+func rut(on := -1000) -> float: var d := (day if on == -1000 else on) + 3.0; return smoothstep(3.0, 9.0, d) * (1.0 - smoothstep(17.0, 25.0, d))
 ## Who comes past this evening. Big deer show themselves less, and a scared one stays away a day or two.
 func tonight(r: RandomNumberGenerator, big := false) -> Array:
 	_newcomers()
@@ -167,6 +182,8 @@ func next_year() -> void:
 	save()
 func _grow(o) -> void:
 	var out: Array = []; var girls: Array = []; var was: Array = o.ladies if o is Object else o.get("ladies", []); var home: int = o.bucks.size()
+	o["mocks"] = []; o["signs"] = {}      # by next year they have grown over
+	for e in o.stands if o is Object else o.get("stands", []): if e.has("day"): e["day"] = -30      # the deer have had a year to get used to it
 	for b in o.bucks:
 		var a := int(b.age); if rng.randf() < [0.0, 0.20, 0.10, 0.08, 0.10, 0.22, 0.40, 0.65, 0.9, 1.0][mini(a, 9)]: continue      # a car, a neighbour, a hard winter, or he just moves off
 		looks(b); b["was"] = b.get("name", ""); b["knew"] = int(b.seen) > 0; b.erase("last_min"); b.erase("last_by"); b.age = a + 1; b.scares = 0; b.away_until = 0; b.avoid = {}; b.seen = 0; b.last_seen = 0; b.wary = clampf(b.wary * 0.7 + 0.04, 0, 0.6); b["new"] = false; out.append(b)
@@ -185,7 +202,7 @@ func _grow(o) -> void:
 	if o is Object: ladies = girls
 	else: o["ladies"] = girls
 	o.bucks = out; o.openings = []; o["film" if o is Dictionary else &"film"] = []
-	for c in o.cams: c.photos = []; c["set"] = 0
+	for c in o.cams: c.photos = []; c["set"] = 0; c["upto"] = 300
 ## A young buck moves in from next door once there is room for him, and not the kind you just tagged if there is a choice
 func _newcomers() -> void:
 	while not openings.is_empty() and int(openings[0]) <= day: openings.remove_at(0); bucks.append(_buck([1, 2, 3][rng.rand_weighted(PackedFloat32Array([3, 3, 1.6]))]))

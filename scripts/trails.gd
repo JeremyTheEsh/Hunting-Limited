@@ -96,6 +96,26 @@ static func _cell(land, grid: AStarGrid2D, m: int, p: Vector2) -> Vector2i:
 	if not grid.is_point_solid(c): return c
 	for i in range(-4, 5): for j in range(-4, 5): var q := c + Vector2i(i, j); if grid.is_in_boundsv(q) and not grid.is_point_solid(q) and Vector2(i, j).length() < bd: bd = Vector2(i, j).length(); best = q
 	return best
+## The path itself, drawn finer than the rest of the ground: a narrow worn track that wanders, beaten down to dark dirt where trails run together.
+## Every save has this, whichever trails it uses. White is bare dirt
+const FINE := 2048
+static func paths(land) -> Image:
+	var s := FINE; var px: float = land.half * 2.0 / s; var use := PackedFloat32Array(); use.resize(s * s); var no := FastNoiseLite.new(); no.seed = 4242; no.frequency = 0.11; no.fractal_octaves = 2
+	for r in land.routes:
+		var p: PackedVector2Array = r.pts; var n := p.size(); var mine := {}
+		for i in n - 1:
+			var side := (p[i + 1] - p[i]).orthogonal().normalized(); var steps := maxi(1, ceili(p[i].distance_to(p[i + 1]) / 0.3))
+			for j in steps:
+				var q := p[i].lerp(p[i + 1], float(j) / steps); var sway := no.get_noise_2d(q.x, q.y); var k := minf(1.0, minf(i, n - 1 - i) / 10.0) * (0.86 + 0.3 * no.get_noise_2d(q.x * 2.0 + 300.0, q.y * 2.0)); var wide := (0.30 + 0.12 * no.get_noise_2d(q.y + 90.0, q.x)) / px
+				q += side * sway * 0.35; q = (q + Vector2(land.half, land.half)) / px - Vector2(0.5, 0.5); var out := wide + 1.3
+				for y in range(maxi(0, floori(q.y - out)), mini(s - 1, ceili(q.y + out)) + 1):
+					for x in range(maxi(0, floori(q.x - out)), mini(s - 1, ceili(q.x + out)) + 1):
+						var a := clampf((out - Vector2(x, y).distance_to(q)) / 1.5, 0.0, 1.0) * k; var c := y * s + x
+						if a > mine.get(c, 0.0): mine[c] = a
+		for c in mine: use[c] = minf(1.0, maxf(use[c], mine[c] * 0.80) + minf(use[c], mine[c]) * 0.25)
+	var b := PackedByteArray(); b.resize(s * s)
+	for i in s * s: if use[i] > 0.0: b[i] = int(use[i] * 255.0)
+	var im := Image.create_from_data(s, s, false, Image.FORMAT_L8, b); im.generate_mipmaps(); return im
 ## The ground shows it: leaves scuffed thin where they walk, more where several trails run together
 static func _wear(land) -> void:
 	var im: Image = land.splat; var s := im.get_width(); var px: float = land.half * 2.0 / s; var use := PackedFloat32Array(); use.resize(s * s); var wide := 0.55 / px

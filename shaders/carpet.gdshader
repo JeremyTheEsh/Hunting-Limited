@@ -6,6 +6,7 @@ uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap_aniso
 uniform sampler2D height : repeat_disable, filter_nearest;
 uniform sampler2D splat : repeat_disable, filter_linear;
 uniform sampler2D under : repeat_disable, filter_linear;
+uniform sampler2D path : hint_default_black, repeat_disable, filter_linear;      // the deer trails: nothing lies or grows down the middle of one
 uniform vec3 eye;
 uniform float box = 26.0;
 uniform float reach = 12.0;
@@ -49,6 +50,7 @@ void vertex(){
 	if(kind==0){ p = (1.0-smoothstep(0.15,0.6,open)-0.55*s.g)*(1.0-0.86*zn.r)*(1.0-0.9*zn.g)*(1.0-0.75*zn.b); }
 	else if(kind==1){ p = smoothstep(0.02,0.62,ug)*(1.0-smoothstep(0.35,0.7,open)); tall = 0.65+0.75*ug; }
 	else { p = smoothstep(0.35,0.75,open); tall = mix(1.5,0.85,smoothstep(0.5,1.0,open)); }
+	float worn = smoothstep(0.18,0.55,textureLod(path,uv,0.0).r); p *= 1.0-(kind==2?0.80:0.93)*worn;
 	p *= 1.0-smoothstep(0.02,0.06,pool); if(kind>0) p *= (1.0-zn.g)*(1.0-0.6*zn.b);
 	for(int i=0;i<10;i++) if(bare[i].z>0.0) p *= smoothstep(bare[i].z*0.75,bare[i].z*1.15,distance(w,bare[i].xy));
 	float keep = step(r.x,p)*(1.0-smoothstep(reach*0.72,reach,d)*step(0.0,1.0));

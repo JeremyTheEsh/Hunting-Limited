@@ -11,10 +11,11 @@ SETS = {
     "pocomoke": ("Pocomoke woods", ["--only=spots", "--map=pocomoke", "--frames=4", "--v=road:74,268,0.1,-0.05,0.3/clearing:60,11,5.11,-0.05,0.3/pines:-18,-59,6.0,-0.05,0.3"]),
     "deer": ("a buck and a doe in the woods", ["--only=spots", "--map=farm", "--frames=4", "--dist=7", "--v=w_20_4_b_up:-73,-22,3.38,-0.06,0.3,1.6/w_31_3_d_graze:-29,-71,3.89,-0.06,0.3,1.2"]),
     "night": ("by headlamp", ["--only=spots", "--map=farm", "--frames=4", "--v=lampwhite:-73,-22,3.38,-0.10,1.6/lampred:-73,-22,3.38,-0.10,1.6"]),
+    "things": ("what you can carry and put up", ["--only=spots", "--map=farm", "--frames=4", "--v=z_tack_near:-73,-22,3.38,-0.06,0.3/z_tack_white:-73,-22,3.38,-0.06,1.6/z_tack_red:-73,-22,3.38,-0.06,1.6/z_rattle_use:-73,-22,3.38,-0.1,0.3/z_bleat_low:-73,-22,3.38,-0.1,0.3/z_mock_new:-73,-22,3.38,-0.5,0.3/z_ladder_front:-60,-22,0.7,0.25,0.3/z_tower_front:-60,-22,0.5,0.15,0.3/z_tower_in:-60,-22,0,-0.1,0.3/z_ground_front:-60,-22,0.5,-0.05,0.3/z_ground_in:-60,-22,0,-0.1,0.3/z_bike_side:113,33,0,-0.35,0.3/z_bike_ride:-73,-22,3.38,-0.15,0.3"]),
     "pages": ("the pages behind the buttons", ["--only=spots", "--map=farm", "--frames=3", "--v=u_menu:0,0,-1.57,-0.1,0.3/u_plan:0,0,-1.57,-0.1,0.3/u_settings:0,0,-1.57,-0.1,0.3/u_photos:0,0,-1.57,-0.1,0.3/u_trophy:0,0,-1.57,-0.1,0.3"]),
 }
 LINEUP = "20:4:b:up:0:0:60:side,14:2:b:walk:0:0.9:60:side,31:3:d:graze:0:0:60:side,8:0:f:up:0:0:60:side"
-USUAL = ["menu", "farm", "pocomoke", "deer", "pages"]
+USUAL = ["menu", "farm", "pocomoke", "deer", "things", "pages"]
 
 
 def _take(name, args, out, lineup=False):

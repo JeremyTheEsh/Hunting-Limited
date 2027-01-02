@@ -76,6 +76,11 @@ GAME_CHECKS = [
 SCRIPT_CHECKS = [
     ("scripts", "every script, scene and shader file loads", "scripts", 120, ["ok     "]),
     ("deer", "the deer: family, every gait, bedding, hits, falling", "deer", 180, ["ALL GOOD"]),
+    ("calls", "who comes to rattling and a doe bleat, and what becomes of mock scrapes", "calls", 240, ["ALL GOOD"]),
+    ("stands", "the four stands and blinds go up, in, out, down and into the save", "stands", 240, ["ALL GOOD"]),
+    ("bike", "the e-bike rides soundly, and deer let it roll by but not stop", "bike", 240, ["ALL GOOD"]),
+    ("tacks", "reflector tacks go in, out and into the save, and a stand is quiet", "tacks", 240, ["ALL GOOD"]),
+    ("signs", "sign stays put, and the trail cameras only show what they could have seen", "signs", 240, ["ALL GOOD"]),
     ("antlers", "antlers are the right size and big ones stay rare", "antlers", 240, ["a 170 is a legend"]),
 ]
 HUNTS = [("hunt-farm", "a whole evening on the farm, walked in and hunted by the computer", "--play=1 --walk --season --seed=84 --max=45"),

@@ -61,12 +61,13 @@ func hang(feet: Vector2, yaw: float) -> String:
 		var d := Vector2(t.x, t.y) - feet
 		if d.length() - t.z < bd and absf(angle_difference(yaw, atan2(-d.x, -d.y))) < 0.7: bd = d.length() - t.z; best = t
 	if best == Vector3.ZERO: return "Stand close to a tree and look at it to hang a camera."
+	if g.sets.on_tree(Vector2(best.x, best.y)) != null: return "Your stand is on this tree. Hang it on another."
 	var o := (feet - Vector2(best.x, best.y)).normalized(); var p := Vector2(best.x, best.y) + o * (best.z + 0.04)
-	var no := _number(); list().append({"id": no, "name": "Camera %d" % no, "x": p.x, "z": p.y, "yaw": atan2(-o.x, -o.y), "photos": [], "set": g.season.day}); g.season.save(); show_all(); return "Camera %d is up, facing where you're standing. Mark it on your map (%s) so you can find it again.\n%s" % [no, g.K.nm("map"), left_words()]
+	var no := _number(); list().append({"id": no, "name": "Camera %d" % no, "x": p.x, "z": p.y, "yaw": atan2(-o.x, -o.y), "photos": [], "set": g.season.day, "upto": g.season.day * 1440 + int(g.minute())}); g.season.save(); show_all(); return "Camera %d is up, facing where you're standing. Mark it on your map (%s) so you can find it again.\n%s" % [no, g.K.nm("map"), left_words()]
 
-func near(feet: Vector2):
+func near(feet: Vector2, r := 1.7):
 	for c in list():
-		if Vector2(c.x, c.z).distance_to(feet) < 1.7: return c
+		if Vector2(c.x, c.z).distance_to(feet) < r: return c
 	return null
 
 ## Deer walking past during the hunt
@@ -75,38 +76,66 @@ func watch(dt: float) -> void:
 	if tick > 0: return
 	tick = 0.5
 	for i in list().size():
+		list()[i]["upto"] = maxi(int(list()[i].get("upto", 0)), g.season.day * 1440 + int(g.minute()))
 		for d in g.herd:
-			if d.state in [Buck.BED, Buck.GONE] or not sees(list()[i], d.pos.x, d.pos.z): continue
+			if d.state in [Buck.BED, Buck.DOWN, Buck.GONE, Buck.LAID] or not sees(list()[i], d.pos.x, d.pos.z): continue
 			var k := "%d%s" % [i, d.who]
 			if g.t - last.get(k, -99.0) < 45.0: continue
+			if not shows(list()[i], d.pos.x, d.pos.z, d.yaw): continue
 			last[k] = g.t; var m: float = g.minute()
 			_snap(list()[i], g.season.day, m, str(d.kin.get("id", "doe")), d.pos.x, d.pos.z, d.yaw, d.head)
 
 func _snap(c: Dictionary, day: int, minute: float, who: String, x: float, z: float, yaw: float, head: String) -> void:
-	c.photos.append({"day": day, "min": int(minute), "who": who, "x": snappedf(x, .01), "z": snappedf(z, .01), "yaw": snappedf(yaw, .01), "head": head, "new": true})
-	while c.photos.size() > 24: c.photos.pop_front()
+	c.photos.append({"day": day + int(minute) / 1440, "min": int(minute) % 1440, "who": who, "x": snappedf(x, .01), "z": snappedf(z, .01), "yaw": snappedf(yaw, .01), "head": head, "new": true})
+	for kind in [true, false]:            # room for 24 you haven't seen yet, and the last 24 you have: new ones never push out those
+		var l: Array = c.photos.filter(func(p): return bool(p.get("pulled", false)) == kind); for i in l.size() - 24: for k in c.photos.size(): if is_same(c.photos[k], l[i]): c.photos.remove_at(k); break
 
-## What came by while you were home: overnight and at first light. Old deer stay in the dark.
-func overnight(day: int, r: RandomNumberGenerator) -> void:
-	var who: Array = g.season.bucks.filter(func(b): return day < 0 or int(b.away_until) <= day)
+## What came by while you weren't looking, from the minute each camera had got to until now: nights, mornings, and the hours between two hunts.
+## Every camera keeps count of its own, so one on the other property has caught up by the time you're back there. Old deer stay in the dark.
+func catch_up(now: int, r: RandomNumberGenerator = null, but := "") -> void:
+	if r == null: r = RandomNumberGenerator.new(); r.randomize()
 	for c in list():
-		var got: Array = []
-		for k in (who.size() + (3 if g.land.id == "farm" else 10)) * 2:                      # everyone makes a trip or two in a night
-			var b = who[k / 2] if k / 2 < who.size() else null
-			if r.randf() > (0.62 if b != null else 0.5): continue
-			var rt: Dictionary = g.land.routes[r.randi() % g.land.routes.size()]
+		var from := int(c.get("upto", now)); if now > from: _gone_by(c, from, now, r, but)
+		c["upto"] = maxi(from, now)
+static func when(p: Dictionary) -> int: return int(p.day) * 1440 + int(p.min)
+## What's on it by now. Cards from before 1.8 can hold a picture from later this morning
+func on_card(c: Dictionary) -> Array: var now: int = g.season.day * 1440 + int(g.minute()); var l: Array = c.photos.filter(func(p): return p.get("pulled", false) or when(p) <= now); l.sort_custom(func(a, b): return when(a) < when(b)); return l
+func _gone_by(c: Dictionary, from: int, to: int, r: RandomNumberGenerator, but: String) -> void:
+	var ways: Array = g.land.routes.map(func(rt): return range(1, rt.pts.size() - 1).filter(func(i): return sees(c, rt.pts[i].x, rt.pts[i].y) and shows(c, rt.pts[i].x, rt.pts[i].y, _along(rt.pts, i)))); var got: Array = []
+	for day in range(floori(from / 1440.0) - 1, floori(to / 1440.0) + 1):
+		var who_: Array = g.season.bucks.filter(func(b): return int(b.away_until) <= day and str(b.get("id", "")) != but); var does: int = 3 if g.land.id == "farm" else 10; var rut: float = g.season.rut(day)
+		for k in (who_.size() + does) * 3:                      # everyone makes a trip or two in a night, and now and then one by day
+			var b = who_[k / 3] if k / 3 < who_.size() else null; var wary: float = b.wary if b != null else 0.0; var noon := k % 3 == 2
+			if r.randf() > ((0.20 + 0.30 * rut * (1.0 - wary) if b != null else 0.34) if noon else 0.62 if b != null else 0.5): continue
+			var n: int = r.randi() % g.land.routes.size(); var rt: Dictionary = g.land.routes[n]
 			if b != null and rt.bed != int(b.bed) and r.randf() < 0.6: continue
 			if b != null and b.avoid.has(rt.name) and int(b.avoid[rt.name]) > day: continue
-			var pts: PackedVector2Array = rt.pts; var hits: Array = []
-			for i in range(1, pts.size() - 1): if sees(c, pts[i].x, pts[i].y): hits.append(i)
-			if hits.is_empty() or r.randf() > 0.85: continue
-			hits.sort_custom(func(a, b): return _off(c, pts[a]) < _off(c, pts[b])); var i: int = hits[mini(r.randi() % 3, hits.size() - 1)]; var out := r.randf() < 0.5; var d := (pts[i + 1] - pts[i - 1]) * (1.0 if out else -1.0)
-			var wary: float = b.wary if b != null else 0.0; var m: float
-			if r.randf() < 0.30 - 0.3 * wary: m = r.randf_range(6 * 60 + 35, 9 * 60)
-			else: m = fposmod(r.randf_range(18 * 60 + 20, 30 * 60), 1440)
-			got.append([m, _some_lady(r) if b == null else b.id, pts[i].x + r.randf_range(-.8, .8), pts[i].y + r.randf_range(-.8, .8), atan2(-d.x, -d.y) + r.randf_range(-.3, .3), ["walk", "walk", "up", "graze"][r.randi() % 4]])
-		got.sort_custom(func(a, b): return fposmod(a[0] - 1080, 1440) < fposmod(b[0] - 1080, 1440))
-		for q in got: _snap(c, day + (0 if q[0] > 1000 else 1), q[0], q[1], q[2], q[3], q[4], q[5])
+			var at: int = day * 1440; var m: float
+			if noon: m = 540 + 560 * pow(r.randf(), 0.6)            # more of them late in the afternoon
+			elif r.randf() < 0.30 - 0.3 * wary: m = r.randf_range(30 * 60 + 35, 33 * 60)
+			else: m = r.randf_range(18 * 60 + 20, 30 * 60)
+			at += int(m); if at <= from or at > to: continue
+			var hits: Array = (ways[n] as Array).duplicate(); if hits.is_empty() or r.randf() > 0.85: continue
+			var pts: PackedVector2Array = rt.pts; hits.sort_custom(func(a, b2): return _off(c, pts[a]) < _off(c, pts[b2])); var i: int = hits[mini(r.randi() % 3, hits.size() - 1)]
+			var yaw := _along(pts, i) + (0.0 if r.randf() < 0.5 else PI) + r.randf_range(-.3, .3); var p := pts[i]; var q := p + Vector2(r.randf_range(-.8, .8), r.randf_range(-.8, .8)); if sees(c, q.x, q.y) and shows(c, q.x, q.y, yaw): p = q
+			elif not shows(c, p.x, p.y, yaw): continue
+			got.append([at, _some_lady(r) if b == null else str(b.id), p.x, p.y, yaw, ["walk", "walk", "up", "graze"][r.randi() % 4]])
+		for k in g.season.mocks:                                 # the buck who keeps a scrape in front of it, on the nights he came by
+			var at := day * 1440 + int(r.randf_range(18 * 60 + 30, 30 * 60)); var yaw := float(k.a) + r.randf_range(-.6, .6)
+			if str(k.by) != "" and (k.get("came", []) as Array).any(func(d): return int(d) == day) and at > from and at <= to and sees(c, k.x, k.z) and shows(c, k.x, k.z, yaw): got.append([at, str(k.by), float(k.x), float(k.z), yaw, ["graze", "up"][r.randi() % 2]])
+	got.sort_custom(func(a, b): return a[0] < b[0])
+	for q in got: _snap(c, 0, q[0], q[1], q[2], q[3], q[4], q[5])
+static func _along(pts: PackedVector2Array, i: int) -> float: var d := pts[i + 1] - pts[i - 1]; return atan2(-d.x, -d.y)
+## Is enough of him in the clear to trip it, with the trunks, brush, ground and blinds between them? Seven spots from rump to nose
+func shows(c: Dictionary, x: float, z: float, yaw: float) -> bool: return clear_spots(c, x, z, yaw) >= 4
+func clear_spots(c: Dictionary, x: float, z: float, yaw: float) -> int:
+	var e := eye_of(c).origin; var f := Vector2(-sin(yaw), -cos(yaw)); var y: float = g.land.height(x, z); var n := 0
+	for s in [[-0.6, 0.85], [-0.3, 0.55], [-0.2, 1.0], [0.2, 0.55], [0.3, 0.95], [0.6, 1.15], [0.85, 1.35]]:
+		var p := Vector3(x + f.x * s[0], y + s[1], z + f.y * s[0]); if g.land.trunk_hit(e, p).is_empty() and g.land.veil(e, p) < 0.3 and not _hill(e, p) and g.sets.stops(e, p) == null: n += 1
+	return n
+func _hill(a: Vector3, b: Vector3) -> bool:
+	for i in range(1, 6): var p := a.lerp(b, i / 6.0); if p.y < g.land.height(p.x, p.z): return true
+	return false
 
 ## Whose picture it is
 func who(id: String) -> Dictionary:
@@ -159,4 +188,4 @@ func first_camera() -> void:
 				if s > bs: bs = s; best = c
 	if best.is_empty(): return
 	g.season.cams = [best]; var r := RandomNumberGenerator.new(); r.randomize()
-	for d in range(-5, 0): overnight(d, r)
+	best["upto"] = -5 * 1440 + 1080; catch_up(540, r)

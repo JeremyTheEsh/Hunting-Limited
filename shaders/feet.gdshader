@@ -14,6 +14,7 @@ uniform sampler2D mud_n : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D turf : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D turf_n : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D splat : repeat_disable, filter_linear_mipmap;
+uniform sampler2D path : hint_default_black, repeat_disable, filter_linear_mipmap;
 uniform sampler2D zone : repeat_disable, filter_linear_mipmap;
 uniform sampler2D feel : repeat_disable, filter_linear_mipmap;
 uniform sampler2D height : repeat_disable, filter_nearest;
@@ -65,7 +66,12 @@ void fragment(){
 	vec2 sa = wp.xz/2.4, sb = R*wp.xz/2.9; vec4 P = texture(straw,sa), Q = texture(straw,sb); vec4 Pn = texture(straw_n,sa), Qn = texture(straw_n,sb); Qn.xy = (transpose(R)*(Qn.xy*2.0-1.0))*0.5+0.5;
 	float pq = hb(P.a,Q.a,smoothstep(0.35,0.65,vn(wp.xz*0.33+3.0))); vec3 pc = mix(P.rgb,Q.rgb,pq); pc = mix(vec3(dot(pc,vec3(0.36,0.50,0.14))),pc,0.40)*vec3(1.12,1.10,1.00)*mix(0.80,1.18,big)*mix(0.92,1.08,mid); vec4 pn = mix(Pn,Qn,pq);
 	float ps = hb(lh, mix(P.a,Q.a,pq), smoothstep(0.06,0.94, z.r*mix(0.50,1.0,near_)+(vn(wp.xz*0.55+11.0)-0.5)*0.62+(vn(wp.xz*2.3)-0.5)*0.34)); L = mix(L,pc,ps); LN = mix(LN,pn,ps); lh = mix(lh,mix(P.a,Q.a,pq),ps);
-	L = mix(L, L*vec3(0.50,0.45,0.42)+vec3(0.010,0.007,0.004), s.g*0.70);      // deer trails: scuffed down to dirt
+	L = mix(L, L*vec3(0.50,0.45,0.42)+vec3(0.010,0.007,0.004), s.g*0.70);
+	// deer trails: the leaves are gone down the middle and the dirt under them is packed dark and a little damp, with bits of leaf trodden into it
+	float worn = texture(path, fu).r; worn = smoothstep(0.16,0.62, worn + (vn(wp.xz*3.7)-0.5)*0.34 + (vn(wp.xz*11.0)-0.5)*0.22)*smoothstep(0.02,0.14,worn);
+	vec4 Tx = texture(mud,wp.xz/1.9); vec4 Tn = texture(mud_n,wp.xz/1.9); const vec3 lum_ = vec3(0.3,0.6,0.1); float grit = clamp(dot(Tx.rgb,lum_)/max(dot(textureLod(mud,wp.xz/1.9,9.0).rgb,lum_),0.001),0.35,1.9);
+	vec3 tc = mix(vec3(0.066,0.043,0.029),vec3(0.088,0.064,0.045),z.r)*mix(1.0,grit,0.75)*mix(0.82,1.14,mid); tc = mix(tc, L*0.80, 0.70*smoothstep(0.62,0.80,vn(wp.xz*15.0)*0.7+vn(wp.xz*5.0)*0.3));
+	L = mix(L,tc,worn); LN = mix(LN,Tn,worn); lh = mix(lh,0.12,worn*0.7);
 	vec4 G = texture(turf,wp.xz/2.4); vec3 G2 = texture(turf,R*wp.xz/7.7).rgb;
 	vec3 gc = mix(G.rgb,G2,0.40); gc = mix(vec3(dot(gc,vec3(0.3,0.55,0.15))), gc, 0.78); gc = mix(gc*vec3(0.98,0.96,0.80), gc*vec3(0.74,0.88,0.76), big);
 	float gl = dot(gc,vec3(0.3,0.55,0.15)); float sl = dot(pc,vec3(0.5,0.4,0.1)); gc = mix(gc, mix(sl*vec3(2.55,2.00,1.48)+gl*vec3(0.30,0.22,0.14), L*0.85, 0.75*smoothstep(0.42,0.80,vn(wp.xz*0.45+20.0))), dry);
@@ -73,6 +79,7 @@ void fragment(){
 	{ float f1 = vn(wp.xz*0.018+3.0), f2 = vn(wp.xz*0.055+9.0), rows = sin((wp.x*0.94+wp.z*0.34+2.5*vn(wp.xz*0.03))*1.15)*0.5+0.5; gc *= mix(vec3(0.78,0.92,0.74),vec3(1.20,1.08,0.92),f1)*mix(0.84,1.14,f2)*mix(0.93,1.07,rows); gc = mix(gc, vec3(0.30,0.25,0.15)*(0.7+0.6*mid), (1.0-dry)*0.35*smoothstep(0.62,0.85,f2*0.6+f1*0.5)); }
 	float edge = hb(lh, G.a, smoothstep(0.18,0.80, s.b + (vn(wp.xz*1.3)-0.5)*0.55));
 	vec4 GN = texture(turf_n,wp.xz/2.4); vec4 NN = mix(LN,GN,edge); gc *= mix(vec3(0.80,0.86,0.50),vec3(1.0),dry); vec3 C = mix(L,gc,edge); float hh = mix(lh,G.a,edge);
+	C = mix(C, tc*1.15, worn*edge*0.62);      // across the grass it's a beaten line, not bare dirt
 	// old roads: two worn wheel tracks of sand with straw between and washed in from the sides
 	float sd = smoothstep(0.10,0.86,z.g+(vn(wp.xz*0.8+5.0)-0.5)*0.55+(vn(wp.xz*3.1)-0.5)*0.36); vec4 Sx = texture(sand,wp.xz/2.1); vec4 Sn = texture(sand_n,wp.xz/2.1); float sm = hb(hh,Sx.a*0.8+0.1,sd*0.92);
 	C = mix(C, Sx.rgb*vec3(1.12,1.07,1.0)*mix(0.95,1.35,big)*mix(0.85,1.08,mid), sm); NN = mix(NN,Sn,sm); hh = mix(hh,Sx.a,sm);

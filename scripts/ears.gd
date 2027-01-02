@@ -45,7 +45,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
 	for i in 8:
 		var p := AudioStreamPlayer.new(); add_child(p); own.append(p)
-	for l in ["air", "wind_low", "wind_leaf", "rain", "night", "dawn"]:
+	for l in ["air", "wind_low", "wind_leaf", "rain", "night", "dawn", "bike_hum", "bike_roll"]:
 		var s: AudioStreamWAV = load("res://snd/%s.wav" % l); s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_begin = 0; s.loop_end = int(s.get_length() * s.mix_rate) - 8
 		var p := AudioStreamPlayer.new(); p.stream = s; p.volume_db = -80; add_child(p); p.play(rng.randf() * 15.0); loops[l] = p
 
@@ -118,6 +118,11 @@ func mine(name: String, db := 0.0, pitch := 1.0) -> AudioStreamPlayer:
 	return null
 
 var tails: Array = []             # the bounced part of a sound dies away quickly: woods are not a hallway
+## The bike under you: the motor, and the tyres on the leaves. speed in metres a second, pull 0 to 1
+func bike(speed: float, pull: float, dt: float) -> void:
+	if muted or not loops.has("bike_hum"): return
+	var s := clampf(absf(speed) / 5.0, 0.0, 1.3)
+	for q: Array in [["bike_hum", linear_to_db(0.0005 + 0.20 * pull * minf(1.0, s * 3.0)) - 10.0, 0.62 + 0.55 * s], ["bike_roll", linear_to_db(0.0005 + 0.55 * s) - 9.0, 0.80 + 0.25 * s]]: loops[q[0]].volume_db = lerpf(maxf(loops[q[0]].volume_db, -66.0), q[1] if s > 0.01 else -66.0, 1.0 - exp(-dt * 7.0)); loops[q[0]].pitch_scale = q[2]
 var rain := 0.0; var night := 0.0; var dawn := 0.0      # the still dark before light, and the birds waking up
 func wind(speed: float, dt: float, hush := 0.0) -> void:
 	if muted: return

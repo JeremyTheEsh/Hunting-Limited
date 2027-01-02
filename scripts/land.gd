@@ -19,6 +19,7 @@ var cells := {}                # 32 m square -> [[name index, first record, coun
 # made the first time somebody asks about a square, since most of the property is never visited in one hunt
 var brush := {}                # 8 m square -> places a deer might nibble
 var stems := {}                # 4 m square -> [x, z, radius, height, twigs met per metre]: what an arrow has to get through
+var hulks := {}                # 4 m square -> [x, z, radius, height] of the big downed logs and rocks, which nothing sees through
 var trunks := {}               # 8 m square -> Vector3(x, z, radius)
 var _done := {}
 const TANGLE := {"slim1": [0.6, 7.0, 0.08], "gum0": [0.9, 4.6, 0.15], "gum1": [1.2, 7.0, 0.12], "holly0": [0.95, 2.7, 0.55], "holly1": [1.25, 4.9, 0.50], "holly2": [1.6, 8.0, 0.40], "ypine0": [0.50, 1.55, 0.50], "ypine1": [0.70, 2.6, 0.50], "ypine2": [1.05, 4.0, 0.50],
@@ -59,6 +60,12 @@ func _ready_around(x: float, z: float, r: float) -> void:
 func _fill(c: Vector2i) -> void:
 	for q in cells.get(c, []):
 		var nm: String = names[q[0]]; var tg = TANGLE.get(nm); var rad: float = solid.get(nm, 0.0)
+		if nm == "log2" or nm.begins_with("rock"):
+			for k in range(q[1], q[1] + q[2]):
+				var o: int = k * 6; var p := Vector2(data.decode_s16(o) / 50.0, data.decode_s16(o + 2) / 50.0); var s := 0.2 + data[o + 4] * 0.01; var a := data[o + 5] / 255.0 * TAU
+				for t: float in ([-1.8, -1.35, -0.9, -0.45, 0.0, 0.45, 0.9, 1.35, 1.8] if nm == "log2" else [0.0]):
+					var w := p + Vector2(cos(a), -sin(a)) * t * s; var e := Vector2i(floori(w.x / 4.0), floori(w.y / 4.0)); if not hulks.has(e): hulks[e] = []
+					hulks[e].append([w.x, w.y, (0.42 if nm == "log2" else 0.9 if nm.begins_with("rock1") else 0.65) * s, (0.85 if nm == "log2" else 1.0 if nm.begins_with("rock1") else 0.6) * s])
 		if tg == null and rad < 0.07: continue
 		for k in range(q[1], q[1] + q[2]):
 			var o: int = k * 6; var x := data.decode_s16(o) / 50.0; var z := data.decode_s16(o + 2) / 50.0; var sc := 0.2 + data[o + 4] * 0.01; var e := Vector2i(floori(x / 8.0), floori(z / 8.0))
@@ -90,6 +97,17 @@ func saplings(p: Vector2, r: float) -> Array:
 					var o: int = k * 6; var t := Vector2(data.decode_s16(o) / 50.0, data.decode_s16(o + 2) / 50.0)
 					if t.distance_to(p) < r: out.append(Vector3(t.x, t.y, solid[names[q[0]]] * (0.2 + data[o + 4] * 0.01)))
 	return out
+
+## How much low growth stands in the way around a spot: bushes, tufts, ferns, briars, logs and limbs, everything but the trees
+func clutter(p: Vector2, r: float) -> int:
+	var n_ := 0; var a := at_cell(p.x - r, p.y - r); var b := at_cell(p.x + r, p.y + r)
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			for q in cells.get(Vector2i(i, j), []):
+				if float(solid.get(names[q[0]], 0.0)) > 0.0: continue
+				for k in range(q[1], q[1] + q[2]):
+					var o: int = k * 6; if absf(data.decode_s16(o) / 50.0 - p.x) < r and absf(data.decode_s16(o + 2) / 50.0 - p.y) < r: n_ += 1
+	return n_
 
 func _stem(x: float, z: float, r: float, tall: float, thick_: float) -> void:
 	var k := Vector2i(floori(x / 4.0), floori(z / 4.0))
@@ -137,6 +155,26 @@ func floor_kind(x: float, z: float) -> String:
 	if openness(x, z) > 0.5: return "grass"
 	return "needle" if q.r > 0.55 else "leaf"
 
+## Blinds you have put up, as (x, z, how far out they reach), for anything on foot to go round
+var blocks: Array = []
+## How much leaf there is to see through from a to b. Not the same as twigs: an arrow catches on the thin outside of a bush, but only the thick middle hides anything,
+## and young hardwoods are bare down where a deer stands. Leaves right in front of the lens (a) hide twice as much. From about 0.3 you don't see him
+func veil(a: Vector3, b: Vector3) -> float:
+	_ready_around((a.x + b.x) * 0.5, (a.z + b.z) * 0.5, a.distance_to(b) * 0.5 + 5.0); var n_ := maxi(1, ceili(a.distance_to(b) / 0.15)); var step := a.distance_to(b) / n_; var sum := 0.0
+	for i in n_:
+		var p := a.lerp(b, (i + 0.5) / n_); var c := Vector2i(floori(p.x / 4.0), floori(p.z / 4.0)); var g := INF
+		for ox in [-1, 0, 1]: for oz in [-1, 0, 1]: for s in hulks.get(c + Vector2i(ox, oz), []):
+			if (p.x - s[0]) * (p.x - s[0]) + (p.z - s[1]) * (p.z - s[1]) < s[2] * s[2] and p.y - height(p.x, p.z) < s[3]: return 9.0
+		for ox in [-1, 0, 1]: for oz in [-1, 0, 1]: for s in stems.get(c + Vector2i(ox, oz), []):
+			if s[4] < 0.2: continue
+			var d2: float = (p.x - s[0]) * (p.x - s[0]) + (p.z - s[1]) * (p.z - s[1]); if d2 > 0.57 * s[2] * s[2]: continue
+			if g == INF: g = height(p.x, p.z)
+			var up: float = (p.y - g) / s[3]; if up >= 0.0 and up < 1.0 and sqrt(d2) < 0.75 * s[2] * minf(1.0, 1.35 * (1.0 - up)): sum += s[4] * step * (2.0 if p.distance_to(a) < 1.5 else 1.0)
+	return sum
+
+func in_the_way(p: Vector2, r: float) -> Array: return near_trunks(p, r) + blocks.filter(func(b: Vector3): return Vector2(b.x, b.y).distance_to(p) < r + b.z)
+## Is there this much room round a spot, with no trunk or blind in it?
+func room(p: Vector2, r: float) -> bool: return in_the_way(p, r).all(func(t: Vector3): return Vector2(t.x, t.y).distance_to(p) > r + t.z)
 func near_trunks(p: Vector2, r: float) -> Array:
 	var out := []; _ready_around(p.x, p.y, r + 8.0)
 	for a in range(floori((p.x - r) / 8.0), floori((p.x + r) / 8.0) + 1):

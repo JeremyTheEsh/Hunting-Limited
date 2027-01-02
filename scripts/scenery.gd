@@ -34,7 +34,7 @@ func build(l: Land, wet: bool) -> void:
 	root = Node3D.new(); add_child(root); wet_mats = wet_mats.filter(func(m): return m in keep_mats); leaf_mats.clear(); carpets.clear(); carpet_mats.clear(); grass_nodes.clear(); live.clear(); todo.clear(); by64.clear(); _last = Vector2(1e9, 0)
 	_ground(); _soft_shade(); _things(); _carpets()
 	if l.id == "farm": _field(); _far()
-	_stand(); _posted(); _water(); _beyond(); set_wet(wet)
+	_posted(); _water(); _beyond(); set_wet(wet)
 var keep_mats: Array[ShaderMaterial] = []
 
 var drops: GPUParticles3D
@@ -65,9 +65,9 @@ func _ground() -> void:
 			var mi := MeshInstance3D.new(); mi.mesh = patch; mi.material_override = ground_mat; mi.scale = Vector3(land.cell, 1, land.cell); mi.position = Vector3(-land.half + i * 64 * land.cell, 0, -land.half + j * 64 * land.cell); mi.custom_aabb = AABB(Vector3(0, -25, 0), Vector3(64, 60, 64)); root.add_child(mi)
 var patch: ArrayMesh; var heights: ImageTexture
 ## The deer trails scuffed into the ground, which are different in every save
-func wear(splat: Image) -> void:
-	var tx := ImageTexture.create_from_image(splat); ground_mat.set_shader_parameter("splat", tx)
-	for m in carpet_mats: m.set_shader_parameter("splat", tx)
+func wear(splat: Image, path: Image) -> void:
+	var tx := ImageTexture.create_from_image(splat); var fine := ImageTexture.create_from_image(path)
+	for m in [ground_mat] + carpet_mats: m.set_shader_parameter("splat", tx); m.set_shader_parameter("path", fine)
 
 var water_m: ShaderMaterial
 func _water() -> void:
@@ -402,8 +402,6 @@ func _posted() -> void:
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(mi)
 	if not stakes.is_empty():
 		var bx := BoxMesh.new(); bx.size = Vector3(0.085, 1.5, 0.085); var wood := StandardMaterial3D.new(); wood.albedo_texture = _t("snagbark"); wood.uv1_scale = Vector3(0.4, 1.6, 1); wood.albedo_color = Color(0.62, 0.58, 0.52); wood.roughness = 0.95; _mm(bx, wood, stakes, 0.0, 0.0)
-func _stand() -> void:
-	var n: Node3D = (load("res://scripts/stands.gd") as GDScript).ladder_stand(0.193); n.position = Vector3(0, land.height(0, 0), 0); root.add_child(n)
 
 func _far() -> void:
 	var w := StandardMaterial3D.new(); w.albedo_color = Color(0.33, 0.29, 0.24); w.roughness = 1

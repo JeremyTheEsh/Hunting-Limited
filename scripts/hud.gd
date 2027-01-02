@@ -61,9 +61,10 @@ func _draw() -> void:
 		var yd: float = g.range_yd; _txt(c + Vector2(0, R * 0.62), "%d Y" % roundi(yd) if yd > 0 else "- -", 34, Color(0.85, 0.12, 0.08), true)
 	if g.mode == "hoist": draw_rect(Rect2(c.x - 90, c.y + 104, 180, 8), Color(0, 0, 0, 0.5)); draw_rect(Rect2(c.x - 90, c.y + 104, 180 * g.haul, 8), Color(0.80, 0.62, 0.38, 0.9)); _txt(Vector2(c.x, c.y + 96), "Hold %s to pull up your bow" % g.K.nm("act"), 20, Color(0.95, 0.92, 0.84, 0.9), true)
 	elif g.mode == "rig": _txt(Vector2(c.x, c.y + 150), "%d feet" % roundi(float(g.perch.up) / 0.3048), 18, Color(0.90, 0.86, 0.76, 0.75), true)
+	if not g.chore.is_empty(): draw_rect(Rect2(c.x - 90, c.y + 104, 180, 8), Color(0, 0, 0, 0.5)); draw_rect(Rect2(c.x - 90, c.y + 104, 180 * clampf(g.chore.t / g.chore.len, 0.0, 1.0), 8), Color(0.80, 0.62, 0.38, 0.9)); _txt(Vector2(c.x, c.y + 96), g.chore.words, 20, Color(0.95, 0.92, 0.84, 0.9), true)
 	if g.waiting: _txt(Vector2(c.x, 44), "Waiting...", 22, Color(0.93, 0.9, 0.82, 0.85), true)
 	elif g.speed > 1: _txt(Vector2(size.x - 24 - font.get_string_size("Testing  16x", HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 40), "Testing  %dx" % g.speed, 22, Color(1, 0.75, 0.35))
-	if not g.over and not g.paused and g.bow.pull < 0.05:
+	if not g.over and not g.paused and g.bow.pull < 0.05 and g.chore.is_empty():
 		var r: Array = g._reach()
 		if not r.is_empty() and (r[0] not in ["climb", "down"] or g.mode == "ground") and not g.chart.visible: _txt(Vector2(c.x, c.y + 120), g.K.nm("act") + "   " + r[1], 20, Color(0.95, 0.92, 0.84, 0.9), true)
 	if g.hint_t > 0:

@@ -109,8 +109,9 @@ static func _cable(par: Node3D, c: Vector3, r: float, a: Vector3, b: Vector3, tu
 	var q := _round(c, r + rad, a, b, turn); var rr := PackedFloat32Array(); rr.resize(q[0].size()); rr.fill(rad); var mi := Bow.mesh_of([[PackedVector3Array(q[0]), rr, 10]], Color.BLACK); mi.material_override = stuff("cable"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; par.add_child(mi)
 
 # ------------------------------------------------------------------ the stands
+## A thicker trunk stands that much further back, so the bark is always the same distance behind the frame
 static func ladder_stand(trunk_r_at_top: float) -> Node3D:
-	var n := prop("ladder", true); var r := trunk_r_at_top; var c := TREE; var x := -0.486
+	var n := prop("ladder", true); var r := trunk_r_at_top; var c := TREE - Vector3(r - 0.193, 0, 0); var x := -0.486
 	for q: Array in [[4.99, 1.0], [4.352, 1.03]]:                       # toothed blades biting the bark, on short stubs from the frame
 		var v := prop("vbrace", true); v.position = Vector3(c.x + r * q[1] * 1.1547, q[0] - (0.018 if q[1] == 1.0 else 0.0), 0); n.add_child(v)
 		var gap: float = x - 0.012 - v.position.x - 0.045
@@ -127,7 +128,7 @@ static func ladder_stand(trunk_r_at_top: float) -> Node3D:
 			for i in 25: var t := TAU * i / 24.0; var dv := Vector3(cos(t), 0, sin(t)); lp.append(Vector3(x, y, z if y > 5.5 else -z) + dv * 0.0150 / maxf(0.80, maxf(absf(dv.x), absf(dv.z)))); ln.append(dv)
 			n.add_child(_band(lp, ln, 0.027, "strap"))
 	_strap(n, c, r * 1.03, Vector3(x - 0.03, 4.405, 0.02), Vector3(x - 0.03, 4.405, -0.02), 1.0, 0.027, 0.0)
-	var d := Vector3(0.59, 0, 0.507).normalized(); var s := Vector3(d.z, 0, -d.x); var m := Vector3(c.x, 2.575, c.z) + d * 0.285; _strap(n, c, 0.213, m - s * 0.026, m + s * 0.026, 1.0, 0.027, 0.0)
+	var d := Vector3(0.59, 0, 0.507).normalized(); var s := Vector3(d.z, 0, -d.x); var m := Vector3(TREE.x, 2.575, TREE.z) + d * 0.285; _strap(n, c, r + 0.020, m - s * 0.026, m + s * 0.026, 1.0, 0.027, 0.0)
 	return n
 
 static func hook(trunk_r := 0.18, hull := PackedVector2Array(), hull_yaw := 0.0) -> Node3D:

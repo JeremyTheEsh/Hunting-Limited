@@ -1,6 +1,6 @@
 # Hunting Limited: handoff
 
-Everything the next session needs to carry on with the game. Written January 1, 2027, at version 1.7.2, and brought up to date the same day for 1.7.3.
+Everything the next session needs to carry on with the game. Written January 1, 2027, at version 1.7.2, and brought up to date the same day for 1.7.3 and 1.8.
 
 Read all of it once. After that, use it to look things up.
 
@@ -19,8 +19,14 @@ Read all of it once. After that, use it to look things up.
 
 ## 1. Where things stand
 
-- **Version 1.7.2 is out.** Players get it from the start screen. A build from its source comes out byte for byte the same as the file players have.
-- **Version 1.7.3 is in the source here and hasn't been posted.** Nothing in the hunt itself is different. It fixes:
+- **Version 1.7.3 is out,** posted on January 1, 2027. Players get it from the start screen.
+- **Version 1.8 is in the source here and hasn't been posted.** It adds a playtester's list that Jeremy wanted whole: four stands and blinds you put up yourself, an e-bike, reflector tacks ("cat eyes"), mock scrapes, rattling antlers, a doe bleat, scrapes and trails that are easier to spot, and no more noise from moving fast in a stand. Section 5 says how each works and which choices were Claude's, for Jeremy to confirm or change. Jeremy then also asked for seven fixes to deer sign and trail cameras, listed right below.
+  - **Sign stays put.** Each piece is worked out from the day it was made, its own number, and which bucks were about that day (`signs` in the save), so nothing moves until it has worn away. About 90 of 100 scrapes and rubs and 80 of 100 beds are there the next day, which is what ageing alone gives. In 1.7.3 it was 72 to 87, 77 to 84 and 50 to 61. A season from before 1.8 sees its sign move once more, the first time it's opened.
+  - **Trail cameras catch up.** Each camera keeps the minute it has got to (`upto`). When a hunt starts, `catch_up()` fills in everything since then: nights, mornings, the middle of the day, and all the days spent on the other property. So nothing on a card is ever from later than now. A picture needs at least four of seven spots on the deer in the clear (`shows()`, `land.veil()`), and dead or bedded deer aren't taken.
+  - Pictures looked at from the start menu used to lose the plants near the camera. They show them now.
+  - **Waiting for a hit deer** (`_let_lie` in `main.gd`) moves the clock, so it calls `catch_up()` too. Anything new that jumps the clock has to do the same, or the cameras lose those hours.
+  - A card keeps the newest 24 you haven't seen and the last 24 you have. New ones never push out pictures you've already pulled.
+- **What 1.7.3 changed,** for reference. Nothing in the hunt itself is different. It fixed:
   - the white flash on deer, whose real cause 1.7.2 missed
   - a crash every time the game was closed after showing a deer, and another when it was closed just as a trail camera picture was opening
   - a freeze for good when the internet dropped while the game was looking for an update or fetching one
@@ -28,9 +34,9 @@ Read all of it once. After that, use it to look things up.
   - a blade of grass that now and then shone out as one tiny bright dot for a single frame
   - trail camera pictures that got mixed up when "Older" or "Newer" was clicked twice very quickly. In the woods on a foggy day, the fog was then gone for the rest of the hunt
 - The game is finished enough to play every day: two properties, a 28-day November season, saves, tags and scoring, trail cameras, a ladder stand and a climber, and deer that see, hear, smell and remember.
-- **The last build of 1.7.3** (fingerprint `22c2d7b2ce6ddb82`) has been through all of it on Jeremy's laptop: all 19 checks in one go, `practice`, every picture looked at, and an agent who hadn't built it and tried to break it. Players download 0.9 MB. If anything in the game changes, all of it has to be done again.
-- **That build is kept in `work/ready-1.7.3`** (`update.pck`, `tested.json`, `practiced.json`), because `build` and `test` for the next version write over the ones in use. To post 1.7.3 after work on 1.8 has begun: check out its own commit, put `update.pck` back in `work/play` and the other two in `work`, run `practice`, then `post`. Once 1.7.3 is posted or 1.8 takes its place, the folder can go.
-- **Waiting on Jeremy:** a yes or no to posting 1.7.3, and after that, whether he ever sees the flash again.
+- **Version 1.8's last build and what it has been through** is written at the end of section 10.
+- The folder `work/ready-1.7.3` held 1.7.3 until it was posted. Nothing needs it any more.
+- **Waiting on Jeremy:** a yes or no to posting 1.8, what he makes of the choices in section 5, and whether he ever sees the flash again.
 - Nothing else is half done. What comes next, in order, is in section 8.
 
 Three places hold the project:
@@ -112,8 +118,13 @@ The code is dense, with long lines and a plain-English comment above most functi
 | `scripts/ears.gd` | sound. Deer, squirrels and arrows are stored ready-filtered for 24 directions around a real head, and other sounds for fewer, so headphones tell front from back. Also distance and echo |
 | `scripts/bow.gd` | the bow in your hands, the pins and the arrow's flight |
 | `scripts/gear.gd` | what's in your hands, and how long it takes to change it |
-| `scripts/stands.gd` | ladder stand, climber, bow hook, compass with watch and thermometer, gloved hands |
-| `scripts/cams.gd` | the four trail cameras and their pictures |
+| `scripts/stands.gd` | the models: ladder stand, climber, bow hook, compass with watch and thermometer, gloved hands |
+| `scripts/sets.gd` | the four stands and blinds: how many are left, where one fits, putting up and taking down, what an arrow hits |
+| `scripts/blinds.gd` | the tower blind and the ground blind, built from plain shapes |
+| `scripts/bike.gd` | the e-bike: model, riding, where it's parked |
+| `scripts/tacks.gd` | the reflector tacks |
+| `scripts/mocks.gd` | scrapes the player makes, and what happens to them overnight |
+| `scripts/cams.gd` | the four trail cameras and their pictures, and what went by while nobody was hunting (`catch_up`) |
 | `scripts/chart.gd` | the paper map |
 | `scripts/hud.gd` | sight pins, binoculars, rangefinder |
 | `scripts/pages.gd` | settings, how to play, trophies, trail camera pictures, deer you've seen, report a bug |
@@ -159,7 +170,10 @@ Everything you see of him is in `deer/`, and `deer/README.md` explains how the g
 - **Sight:** movement counts most, then an upright shape close by, light, angle and height. Deer rarely look up. What he sees builds up over time, and he stares longer when he's far away, which gives you time to freeze.
 - **Scent** mostly puts him on edge. Only a jumpy deer with a strong noseful runs from it.
 - **Grunts:** a buck may get curious and circle downwind. Does don't come to them, they only look up for a few seconds. More than three calls, or calling while he stares, hurts.
+- **Doe bleat** (`_bleat`): draws does, and bucks more the less bold they are. **Rattling** (`_rattle`): draws bold, older bucks, most of all in the rut, and quickly. Timid ones slip away and does keep clear. All three calls count toward "too much".
 - **The mert** stops him and puts him on alert.
+- **The bike** (`_rolls_by`, `_stopped`): while it rolls, a deer's senses rest. About one in ten moves off, some stop to watch. Once it has stood still twelve seconds or the rider gets off, every deer within 90 meters that knew of it leaves within seconds.
+- **A scrape he keeps** (`scrape`): a buck who took over a mock scrape mostly picks a trail past it, and turns off to work it.
 - **At the shot** he may duck, depending on his mood.
 - Each buck has his own boldness, and a wariness that grows when he's spooked and carries over from day to day. A missed or badly scared buck stays away a day or two.
 - A buck chasing a doe hardly notices you. She notices a little. Button bucks wander and aren't careful.
@@ -247,6 +261,11 @@ The page people see is `README.md` on the `main` branch. `practice` starts from 
 | `files` | nothing personal, damaged or too big for GitHub |
 | `scripts` | every script, scene and shader file loads |
 | `deer` | the body: family, saves, every gait, bedding, hits, falling |
+| `calls` | who comes to rattling and a doe bleat, too much calling, how many mock scrapes are found, how they fade, and that a buck works his |
+| `stands` | the four stands and blinds on both properties: fitting, up, in, out, down, arrows through windows, deer walking round, saving |
+| `bike` | riding on both properties, a camera from the saddle, and deer that let it roll by but leave when it stops |
+| `tacks` | reflector tacks in, out and saved, and that moving fast in a stand makes no sound |
+| `signs` | sign stays put from day to day and when bucks are shot or move in; trail cameras on both properties, between hunts, never from later than now, nobody hidden, no dead deer |
 | `antlers` | typical size by age, and how rare big racks are |
 | `rules` | keys, tags, scoring, cold, scent, how far a hit deer goes, held against what's normal in 1.7.2 |
 | `saves`, `days` | save pages, mornings and evenings, a new season |
@@ -320,6 +339,14 @@ These are Jeremy's. Don't undo one without asking.
 - The climber makes walking a little louder.
 - Brush turns arrows.
 - The headlamp is red first. Pressed again right away it's white, and then off. White light gives you away.
+- Moving fast in a stand makes no sound. It only leaves you a little easier to see for a few seconds.
+- Four stands, handled the way trail cameras are: two ladder stands, a tower blind and a ground blind. **Claude's choices:** the ladder stand already up on each property is one of the two, so old and new saves begin alike; the four are shared between the properties; the climber stays as it was; the next one is taken out with J and put up with the act key; a blind hides movement, better after three days.
+- Cat eyes are reflector tacks that only shine back in your headlamp, from the side they face. Sixty to a property (Claude's number).
+- A mock scrape has about a 15 in 100 chance in all that a buck takes it over and keeps it open. Otherwise it's gone in four days. The game never says it was found. Four at a time (Claude's number).
+- Rattling antlers are for aggressive deer. The doe bleat is for does and more passive bucks.
+- The e-bike is for checking cameras. Deer mostly aren't bothered by someone riding, but leave if you stop and start hunting. **Claude's choices:** it's parked where you walk in at the start of every hunt, and you have twelve seconds stopped, enough to check a camera from the saddle.
+  - More of Claude's choices: getting off takes 1.3 seconds, and deer close by leave within about two. Rolling less than 4 m doesn't count as riding. Brush slows it to a crawl.
+  - Stands and blinds can't go over the bike, the place you walk in, or a deer's bed. One tree holds one thing: a ladder stand, a camera or the climber. Deer walk round a blind, and next season they know it.
 
 ### Deer
 
@@ -340,6 +367,7 @@ These are Jeremy's. Don't undo one without asking.
 - Several saves. Speeding up time is chosen for each save and marks it for good, because of bragging rights.
 - Every save has its own trails and sign. Trails shift a little each year and sign starts over.
 - Four trail cameras, none hung at the start, and a name for each.
+- Jeremy said yes to all seven fixes to sign and cameras on January 1, 2027: sign stays where it is until it wears away, shooting a buck or a new one moving in doesn't move it, cameras on both properties record all the time, nothing on a card is from later than now, brush and trunks count, and a dead deer isn't photographed.
 - Weather is given, not chosen. You dress for it.
 
 ### Look and sound
@@ -347,7 +375,7 @@ These are Jeremy's. Don't undo one without asking.
 - Dark when it's too dark to shoot, tapering down to it, with no white haze on the horizon.
 - Posted signs mark the edge of the property.
 - Brush and leaves must not thrash in a high wind.
-- Scrapes are dark pawed dirt beside a sapling. Rubs are easy to miss.
+- Scrapes are dark pawed dirt beside a sapling, and they and the deer trails are very easy to spot in the woods, by how they really look: size, bare dark dirt, a worn path. Rubs are easy to miss.
 - Far-off sounds should sound far, not just quieter, but without heavy echo.
 - The wind in the leaves is the one he called "wind c" (`snd/wind_leaf.wav`).
 - Testing tools (speed up, skip, brightness, how deer are drawn) live in their own part of Settings and are off for new players.
@@ -378,6 +406,8 @@ These are Jeremy's. Don't undo one without asking.
 
 ## 7. Lessons that cost time
 
+- **Two traps in one-line GDScript.** `if a: b; if c: d` with an `elif` or `else` on the next line: the `elif` belongs to the second `if`, and nothing warns you. In 1.8 that left you stuck at the top of every ladder until a check caught it. And in `x = func(): return 1; y = 2` the `y = 2` is part of the function and never runs.
+- **`land.near_trunks(p, r)` gives every trunk in the 8 m squares it touches,** not only those within `r`. Use `land.room(p, r)` to ask whether a spot is clear.
 - **The white flash.** One broken or far-too-bright dot, met by the game's glow, lights up a whole deer for a single frame. It took three tries. Before 1.7 a sum in a deer shader had no answer and left a white halo. 1.7.1 fixed the wrong thing because the cause was guessed from a video. 1.7.2 put a limit on highlights (`glint()` in `deer/light.gdshaderinc`, and the same in `sun.gdshaderinc` for the woods), which was worth doing but wasn't it either: on Jeremy's card 1.7.2 still broke a dot or more in most close-up frames, and lit up a deer in the real woods in 2 to 5 moments out of 80.
   - **The real cause is edge smoothing (MSAA).** Along an edge the card works out some dots from a spot just outside the triangle, and everything handed from `vertex()` to `fragment()` overshoots there. Which way the surface faces came out 2 to 20 times too long, and the light with it. With smoothing off not one dot broke. A computer without a graphics card draws differently and never showed it.
   - **The fix:** `facing()` and `whole()` in `deer/light.gdshaderinc`, and every handed-over value held to what it can really be. **Any new deer shader has to do the same:** start `fragment()` with `NORMAL = facing(NORMAL)` and clamp the varyings it uses. Dots that were right don't change, and it costs about 1% of the time the card spends on a deer that fills the picture.
@@ -421,13 +451,14 @@ The list belongs in [Issues](https://github.com/JeremyTheEsh/Hunting-Limited/iss
    - Their light isn't always the same. The sky's own light takes about ten frames to settle (`PROCESS_MODE_INCREMENTAL` in `scripts/scenery.gd`) and `develop()` in `scripts/cams.gd` waits four, so some of whatever light was there before gets into the picture. A day picture can come out up to a quarter darker, and the woods behind a night picture faintly grey instead of black. Waiting about twelve frames would cure it, but it would also make many night pictures darker than he's used to.
    - The deer in them have no hair and look smooth, because hair is only put on deer near the hunter.
    - The same slow light shows once more: for up to a quarter of a second after a camera's page is closed in a hunt, the woods can be a little too dark or too bright.
+   - New in 1.8 and small: when you wait until morning for a hit deer, the buck who keeps one of your mock scrapes isn't photographed there that night. A camera hung facing thick brush can stay empty, because nobody is ever in the clear in front of it.
 10. **A player whose internet has the newer kind of address (IPv6) switched on but not working** never heard of an update up to 1.7.2, because the page's IPv6 addresses are tried first. 1.7.3 cures that, but can't reach them by itself: they need an installer with 1.7.3 or later in it (see 3). It's rare, and every piece of an update takes them about a quarter of a minute longer.
 11. **A power cut in the very instant an update is put in place** leaves no `update.pck`, and the game starts as version 1.1, which then offers the newest version again. The one from before is whole in the folder "Previous update". It has always been like that, and nobody has reported it.
 12. **If a version is posted while a player sits on the start screen with the one before it on offer,** the pieces that offer needs are gone from the page, so "Update now" and "Try again" fail until the game is started again. Nothing is changed or lost. Having "Try again" ask for the news first (`check()` in `scripts/updater.gd`) would cure it. It was like that in 1.7.2 too.
 
 ### What's next, in order
 
-1. Post 1.7.3 once Jeremy says yes. Then ask him whether the flash is gone, and run "Test the graphics" on his computer.
+1. Post 1.8 once Jeremy says yes. Ask him whether the flash is gone, and run "Test the graphics" on his computer.
 2. Jeremy hunts the new deer for a while and lists what they do that looks wrong.
 3. **Rebuild how deer decide.** Agreed plan: keep the senses, which work, and rebuild the decisions on top of them, using his list and the small pieces of behavior the new body can already do (`act()` in `deer/README.md`: stare, dip, bob, weave, reach, glance away, pretend to feed, tilt, paw). This is the next big version.
 4. A new installer with the current version inside.
@@ -438,7 +469,7 @@ Items 1 to 3 are settled. The order of the rest is a suggestion.
 
 ### Ideas for later
 
-Turkeys you can see. An easier mode with hints. Ground blinds. Food plots and water holes. Other weapons, and hunting with a friend, are off the table for now.
+Turkeys you can see. An easier mode with hints. Food plots and water holes. Other weapons, and hunting with a friend, are off the table for now.
 
 ---
 
@@ -462,15 +493,15 @@ These tools were written on a Linux machine without a graphics card, and tested 
 - 1.7.2 failed 13 of the 18 checks there were then: 12 only because the game crashed as it closed, and `flash`. All of them had passed on Linux. That is why 1.7.3 was made. **A version isn't tested until it has run on a real Windows computer with a real graphics card.**
 - `play`, with a pretend season in the place of the real one: it was copied whole and left alone, the game opened and closed as it should, and `--keep` carried on from the last try.
 - That nothing run by the tools ever wrote in the real user folder.
+- Posting: 1.7.3 went out from there.
+- **Version 1.8** (fingerprint `d591fc1b8d3fa41c`, an update of 292.1 MB): all 24 checks in one go, `practice` from 1.7.3, and every picture looked at. Two agents who hadn't built it tried to break it. What they found was fixed, except the two small things in section 7 and that an action whose key a player already uses for something else gets no key until they pick one in Settings. Nobody has listened to its new sounds, or played it from shot to tag with a real mouse.
 
 **Tested only on Linux and under Wine:**
 
-- `post` and `live`, against a pretend GitHub on the same machine.
 - `installer`: an installer with 1.7.2 inside was made on Linux, then installed, played, and removed again under Wine, and the season stayed. Making one with the Windows NSIS was only tried on small stand-in files.
 
 **Not tested yet:**
 
-- Signing in to GitHub, and posting from Windows.
 - Installing the GitHub CLI or NSIS.
 - `play` with Jeremy's own season.
 - A new installer, made or run on real Windows. Players have used the 1.1 one.
