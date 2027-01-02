@@ -36,7 +36,7 @@ Read all of it once. After that, use it to look things up.
 - The game is finished enough to play every day: two properties, a 28-day November season, saves, tags and scoring, trail cameras, a ladder stand and a climber, and deer that see, hear, smell and remember.
 - **Version 1.8's last build and what it has been through** is written at the end of section 10.
 - The folder `work/ready-1.7.3` held 1.7.3 until it was posted. Nothing needs it any more.
-- **Waiting on Jeremy:** a yes or no to posting 1.8, what he makes of the choices in section 5, and whether he ever sees the flash again.
+- **Waiting on Jeremy:** a yes to posting 1.8 (on January 1, 2027 he said not yet), what he makes of the choices in section 5, and whether he ever sees the flash again.
 - Nothing else is half done. What comes next, in order, is in section 8.
 
 Three places hold the project:
@@ -376,6 +376,8 @@ These are Jeremy's. Don't undo one without asking.
 - Posted signs mark the edge of the property.
 - Brush and leaves must not thrash in a high wind.
 - Scrapes are dark pawed dirt beside a sapling, and they and the deer trails are very easy to spot in the woods, by how they really look: size, bare dark dirt, a worn path. Rubs are easy to miss.
+- Deer trails are 18 inches across on average, on both properties (`WIDE` in `trails.gd`). Jeremy picked that from pictures of 24, 18, 12 and 8: the first ones in 1.8, 3 to 5 feet wide, looked as if a lawn mower had been through. At 12 inches they're hard to see on Pocomoke's pine needles.
+- Jeremy finds 1.8's new sounds "a bit goofy but thats fine for now".
 - Far-off sounds should sound far, not just quieter, but without heavy echo.
 - The wind in the leaves is the one he called "wind c" (`snd/wind_leaf.wav`).
 - Testing tools (speed up, skip, brightness, how deer are drawn) live in their own part of Settings and are off for new players.
@@ -494,7 +496,7 @@ These tools were written on a Linux machine without a graphics card, and tested 
 - `play`, with a pretend season in the place of the real one: it was copied whole and left alone, the game opened and closed as it should, and `--keep` carried on from the last try.
 - That nothing run by the tools ever wrote in the real user folder.
 - Posting: 1.7.3 went out from there.
-- **Version 1.8** (fingerprint `d591fc1b8d3fa41c`, an update of 292.1 MB): all 24 checks in one go, `practice` from 1.7.3, and every picture looked at. Two agents who hadn't built it tried to break it. What they found was fixed, except the two small things in section 7 and that an action whose key a player already uses for something else gets no key until they pick one in Settings. Nobody has listened to its new sounds, or played it from shot to tag with a real mouse.
+- **Version 1.8** (fingerprint `493ce31fff9da021`, an update of 292.1 MB): all 24 checks in one go, `practice` from 1.7.3, and every picture looked at. Two agents who hadn't built it tried to break it. What they found was fixed, except the two small things in section 7 and that an action whose key a player already uses for something else gets no key until they pick one in Settings. Nobody has played it from shot to tag with a real mouse.
 
 **Tested only on Linux and under Wine:**
 

@@ -47,7 +47,7 @@ void vertex(){
 	vec2 b = MODEL_MATRIX[3].xz; vec2 w = b + box*floor((eye.xz-b)/box+0.5); vec4 r = h4(floor(w*50.0));
 	w += (r.zw-0.5)*0.35; vec2 uv = w/land_size+0.5; vec4 zn = textureLod(zone,uv,0.0); float pool = textureLod(feel,uv,0.0).r; vec4 s = textureLod(splat,uv,0.0); float ug = textureLod(under,uv,0.0).r; float open = s.b;
 	float d = distance(w,eye.xz); float size = MODEL_MATRIX[1][1]; vec3 v = VERTEX; float p = 1.0; thru = 0.0; float tall = 1.0;
-	if(kind==0){ p = (1.0-smoothstep(0.15,0.6,open)-0.55*s.g)*(1.0-0.86*zn.r)*(1.0-0.9*zn.g)*(1.0-0.75*zn.b); }
+	if(kind==0){ p = (1.0-smoothstep(0.15,0.6,open)-0.30*s.g)*(1.0-0.86*zn.r)*(1.0-0.9*zn.g)*(1.0-0.75*zn.b); }
 	else if(kind==1){ p = smoothstep(0.02,0.62,ug)*(1.0-smoothstep(0.35,0.7,open)); tall = 0.65+0.75*ug; }
 	else { p = smoothstep(0.35,0.75,open); tall = mix(1.5,0.85,smoothstep(0.5,1.0,open)); }
 	float worn = smoothstep(0.18,0.55,textureLod(path,uv,0.0).r); p *= 1.0-(kind==2?0.80:0.93)*worn;

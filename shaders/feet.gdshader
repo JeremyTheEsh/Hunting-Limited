@@ -66,7 +66,7 @@ void fragment(){
 	vec2 sa = wp.xz/2.4, sb = R*wp.xz/2.9; vec4 P = texture(straw,sa), Q = texture(straw,sb); vec4 Pn = texture(straw_n,sa), Qn = texture(straw_n,sb); Qn.xy = (transpose(R)*(Qn.xy*2.0-1.0))*0.5+0.5;
 	float pq = hb(P.a,Q.a,smoothstep(0.35,0.65,vn(wp.xz*0.33+3.0))); vec3 pc = mix(P.rgb,Q.rgb,pq); pc = mix(vec3(dot(pc,vec3(0.36,0.50,0.14))),pc,0.40)*vec3(1.12,1.10,1.00)*mix(0.80,1.18,big)*mix(0.92,1.08,mid); vec4 pn = mix(Pn,Qn,pq);
 	float ps = hb(lh, mix(P.a,Q.a,pq), smoothstep(0.06,0.94, z.r*mix(0.50,1.0,near_)+(vn(wp.xz*0.55+11.0)-0.5)*0.62+(vn(wp.xz*2.3)-0.5)*0.34)); L = mix(L,pc,ps); LN = mix(LN,pn,ps); lh = mix(lh,mix(P.a,Q.a,pq),ps);
-	L = mix(L, L*vec3(0.50,0.45,0.42)+vec3(0.010,0.007,0.004), s.g*0.70);
+	L = mix(L, L*vec3(0.50,0.45,0.42)+vec3(0.010,0.007,0.004), s.g*0.35);
 	// deer trails: the leaves are gone down the middle and the dirt under them is packed dark and a little damp, with bits of leaf trodden into it
 	float worn = texture(path, fu).r; worn = smoothstep(0.16,0.62, worn + (vn(wp.xz*3.7)-0.5)*0.34 + (vn(wp.xz*11.0)-0.5)*0.22)*smoothstep(0.02,0.14,worn);
 	vec4 Tx = texture(mud,wp.xz/1.9); vec4 Tn = texture(mud_n,wp.xz/1.9); const vec3 lum_ = vec3(0.3,0.6,0.1); float grit = clamp(dot(Tx.rgb,lum_)/max(dot(textureLod(mud,wp.xz/1.9,9.0).rgb,lum_),0.001),0.35,1.9);
