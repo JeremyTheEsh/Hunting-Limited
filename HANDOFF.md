@@ -19,8 +19,8 @@ Read all of it once. After that, use it to look things up.
 
 ## 1. Where things stand
 
-- **Version 1.7.3 is out,** posted on January 1, 2027. Players get it from the start screen.
-- **Version 1.8 is in the source here and hasn't been posted.** It adds a playtester's list that Jeremy wanted whole: four stands and blinds you put up yourself, an e-bike, reflector tacks ("cat eyes"), mock scrapes, rattling antlers, a doe bleat, scrapes and trails that are easier to spot, and no more noise from moving fast in a stand. Section 5 says how each works and which choices were Claude's, for Jeremy to confirm or change. Jeremy then also asked for seven fixes to deer sign and trail cameras, listed right below.
+- **Version 1.8 is out,** posted on January 1, 2027 after Jeremy said "Post 1.8". Players get it from the start screen. Before it came 1.7.3, the same day.
+- **What 1.8 changed.** It adds a playtester's list that Jeremy wanted whole: four stands and blinds you put up yourself, an e-bike, reflector tacks ("cat eyes"), mock scrapes, rattling antlers, a doe bleat, scrapes and trails that are easier to spot, and no more noise from moving fast in a stand. Section 5 says how each works and which choices were Claude's, for Jeremy to confirm or change. Jeremy then also asked for seven fixes to deer sign and trail cameras, listed right below.
   - **Sign stays put.** Each piece is worked out from the day it was made, its own number, and which bucks were about that day (`signs` in the save), so nothing moves until it has worn away. About 90 of 100 scrapes and rubs and 80 of 100 beds are there the next day, which is what ageing alone gives. In 1.7.3 it was 72 to 87, 77 to 84 and 50 to 61. A season from before 1.8 sees its sign move once more, the first time it's opened.
   - **Trail cameras catch up.** Each camera keeps the minute it has got to (`upto`). When a hunt starts, `catch_up()` fills in everything since then: nights, mornings, the middle of the day, and all the days spent on the other property. So nothing on a card is ever from later than now. A picture needs at least four of seven spots on the deer in the clear (`shows()`, `land.veil()`), and dead or bedded deer aren't taken.
   - Pictures looked at from the start menu used to lose the plants near the camera. They show them now.
@@ -36,7 +36,7 @@ Read all of it once. After that, use it to look things up.
 - The game is finished enough to play every day: two properties, a 28-day November season, saves, tags and scoring, trail cameras, a ladder stand and a climber, and deer that see, hear, smell and remember.
 - **Version 1.8's last build and what it has been through** is written at the end of section 10.
 - The folder `work/ready-1.7.3` held 1.7.3 until it was posted. Nothing needs it any more.
-- **Waiting on Jeremy:** a yes to posting 1.8 (on January 1, 2027 he said not yet), what he makes of the choices in section 5, and whether he ever sees the flash again.
+- **Waiting on Jeremy:** what he makes of the choices in section 5 once he has hunted with them, and whether he ever sees the flash again.
 - Nothing else is half done. What comes next, in order, is in section 8.
 
 Three places hold the project:
@@ -460,7 +460,7 @@ The list belongs in [Issues](https://github.com/JeremyTheEsh/Hunting-Limited/iss
 
 ### What's next, in order
 
-1. Post 1.8 once Jeremy says yes. Ask him whether the flash is gone, and run "Test the graphics" on his computer.
+1. Ask Jeremy whether the flash is gone, and run "Test the graphics" on his computer.
 2. Jeremy hunts the new deer for a while and lists what they do that looks wrong.
 3. **Rebuild how deer decide.** Agreed plan: keep the senses, which work, and rebuild the decisions on top of them, using his list and the small pieces of behavior the new body can already do (`act()` in `deer/README.md`: stare, dip, bob, weave, reach, glance away, pretend to feed, tilt, paw). This is the next big version.
 4. A new installer with the current version inside.
@@ -495,7 +495,7 @@ These tools were written on a Linux machine without a graphics card, and tested 
 - 1.7.2 failed 13 of the 18 checks there were then: 12 only because the game crashed as it closed, and `flash`. All of them had passed on Linux. That is why 1.7.3 was made. **A version isn't tested until it has run on a real Windows computer with a real graphics card.**
 - `play`, with a pretend season in the place of the real one: it was copied whole and left alone, the game opened and closed as it should, and `--keep` carried on from the last try.
 - That nothing run by the tools ever wrote in the real user folder.
-- Posting: 1.7.3 went out from there.
+- Posting: 1.7.3 and 1.8 went out from there.
 - **Version 1.8** (fingerprint `493ce31fff9da021`, an update of 292.1 MB): all 24 checks in one go, `practice` from 1.7.3, and every picture looked at. Two agents who hadn't built it tried to break it. What they found was fixed, except the two small things in section 7 and that an action whose key a player already uses for something else gets no key until they pick one in Settings. Nobody has played it from shot to tag with a real mouse.
 
 **Tested only on Linux and under Wine:**
