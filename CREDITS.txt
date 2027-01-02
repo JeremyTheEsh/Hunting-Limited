@@ -7,6 +7,12 @@ PolyHaven.com: bark_willow_02, shrub_02, shrub_04, searsia_lucida, fir_sapling, 
 THE DEER
 Sculpted, colored and animated for this game.
 
+THE BLINDS, THE E-BIKE, THE BLEAT CAN, THE RATTLING ANTLERS AND THE REFLECTOR TACKS
+Modeled for this game.
+
+THE DOE BLEAT, THE RATTLING, THE RAKING, THE RATCHET, THE ZIPPER AND THE E-BIKE
+These sounds were made from scratch for this game.
+
 HEADPHONE DIRECTION
 KEMAR head measurements, MIT Media Lab (Gardner and Martin, 1994)
 
